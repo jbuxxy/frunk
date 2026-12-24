@@ -1,5 +1,5 @@
-// Frunk accounts: invited users who sign in with Google or a password, each with
-// their own tile list. Kept in the database (db.js: SQLite in DATA_DIR, or Postgres).
+// Frunk accounts: invited users who sign in with Google or a password (and, with
+// PLEX_SIGN_IN, anyone the Plex server is shared with), each with their own tile list. Kept in the database (db.js: SQLite in DATA_DIR, or Postgres).
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -19,10 +19,10 @@ function createAccounts({ dataDir, ownerEmail, store }) {
   const FILE = path.join(dataDir, "accounts.json");
   const owner = (ownerEmail || "").trim().toLowerCase();
 
-  let db = { users: [], invites: [], sessions: {} };
+  let db = { users: [], invites: [], sessions: {}, blocked: [] };
   const readFile = () => {
     try {
-      return { users: [], invites: [], sessions: {}, ...JSON.parse(fs.readFileSync(FILE, "utf8")) };
+      return { users: [], invites: [], sessions: {}, blocked: [], ...JSON.parse(fs.readFileSync(FILE, "utf8")) };
     } catch (err) {
       if (err.code !== "ENOENT") throw err;
       return null;
@@ -55,14 +55,16 @@ function createAccounts({ dataDir, ownerEmail, store }) {
     })) },
     sessions: { key: "hash", rows: new Map(Object.entries(db.sessions).map(([hash, { userId, expires, ...data }]) => [hash, { hash, user_id: userId, expires, data }])) },
     invites: { key: "email", rows: new Map(db.invites.map(({ email, hash, created, ...data }) => [email, { email, hash, created, data }])) },
+    blocked: { key: "email", rows: new Map(db.blocked.map((b) => [b.email, { email: b.email, plex: b.plex || null }])) },
   });
   const writer = laterWriter(() => store.sync(rows()), "accounts");
   const save = () => writer.save();
   // Before anything else (server start): the database's rows, and the first time, what
   // an older version's accounts.json had.
   async function load() {
-    const [users, sessions, invites] = await Promise.all([
+    const [users, sessions, invites, blocked] = await Promise.all([
       store.query("SELECT * FROM users"), store.query("SELECT * FROM sessions"), store.query("SELECT * FROM invites"),
+      store.query("SELECT * FROM blocked"),
     ]);
     db = {
       users: users.rows.map((r) => {
@@ -73,6 +75,7 @@ function createAccounts({ dataDir, ownerEmail, store }) {
       }),
       sessions: Object.fromEntries(sessions.rows.map((r) => [r.hash, { ...r.data, userId: r.user_id, expires: Number(r.expires) }])),
       invites: invites.rows.map((r) => ({ ...r.data, email: r.email, hash: r.hash, created: new Date(r.created).toISOString() })),
+      blocked: blocked.rows.map((r) => ({ email: r.email, plex: r.plex })),
     };
     for (const [table, { rows: list }] of Object.entries(rows())) for (const [k, v] of list) store.remember(table, k, v);
     const file = !db.users.length && readFile();
@@ -150,6 +153,24 @@ function createAccounts({ dataDir, ownerEmail, store }) {
   // Who may sign in with Google: the owner, existing members, and anyone with a
   // live (not expired, not cancelled) invite.
   const isAllowed = (email) => norm(email) === owner || !!byEmail(email) || !!pendingInvite(email);
+
+  // ---------- Blocked people ----------
+  // Blocked by an admin: no way in, whatever they sign in with (with PLEX_SIGN_IN anyone on
+  // the Plex server may join, so removing someone isn't enough). Kept by email, and by Plex
+  // id once known; their account and tiles stay for when they're unblocked.
+  const isBlocked = (user) => db.blocked.some((b) => b.email === user.email || (b.plex && b.plex === user.plex));
+  function setBlocked(email, blocked) {
+    email = norm(email);
+    const user = byEmail(email);
+    if (!/^[^@\s]+@[^@\s]+$/.test(email) || email.length > 254 || email === owner || user?.admin) return false;
+    db.blocked = db.blocked.filter((b) => b.email !== email);
+    if (blocked) {
+      db.blocked.push({ email, plex: user?.plex || null });
+      if (user) endUserSessions(user.id);
+    }
+    save();
+    return true;
+  }
 
   // ---------- Invites ----------
   // An invite allows Google sign-in for that email, and its link lets the person
@@ -235,6 +256,7 @@ function createAccounts({ dataDir, ownerEmail, store }) {
   function signInWithGoogle({ sub, email, emailVerified, name, picture }, defaultSites) {
     if (!emailVerified) return { error: "Your Google email isn't verified.", code: "unverified" };
     let user = db.users.find((u) => u.google === sub) || byEmail(email);
+    if (isBlocked(user || { email: norm(email) })) return { error: "This Account Is Blocked on Frunk", code: "blocked" };
     if (!user) {
       if (!isAllowed(email)) return { error: `${email} hasn't been invited to Frunk.`, code: "not_invited" };
       user = newUser({ email, name, sites: startingTiles(email, defaultSites) });
@@ -249,12 +271,42 @@ function createAccounts({ dataDir, ownerEmail, store }) {
     return { user };
   }
 
+  // Sign in with Plex (PLEX_SIGN_IN): who is a Plex account that can see the server
+  // (apps.js link.check), so no invite is needed. Accounts are matched by Plex id, then by
+  // email: only one Plex has confirmed, or anyone could claim someone's account by typing
+  // their email at Plex. An admin's account also needs to be the Plex server's owner.
+  function signInWithPlex(who, defaultSites) {
+    if (!who.id) return { error: "Plex didn't say who you are.", code: "plex_failed" };
+    const known = db.users.find((u) => u.plex === who.id);
+    if (isBlocked(known || { email: "", plex: who.id })) return { error: "blocked", code: "blocked" };
+    if (known) return { user: known };
+    const email = norm(who.email);
+    if (!email || !who.confirmed) return { error: "This Plex account has no confirmed email.", code: "plex_unconfirmed" };
+    const block = db.blocked.find((b) => b.email === email);
+    if (block) {
+      if (!block.plex) { block.plex = who.id; save(); } // still blocked if they change their email at Plex
+      return { error: "blocked", code: "blocked" };
+    }
+    let user = byEmail(email);
+    if ((user?.admin || email === owner) && !who.owner) return { error: "This is the admin's email, but not the Plex server's owner.", code: "plex_admin" };
+    if (user?.plex) return { error: "That Frunk account uses another Plex account.", code: "plex_other" };
+    if (!user) {
+      // Nobody picked this person, so the default page's tiles come without grants: being
+      // on the Plex server doesn't open the other apps (Frunk Access) by itself.
+      const invited = !!pendingInvite(email);
+      user = newUser({ email, name: who.name, sites: invited ? startingTiles(email, defaultSites) : defaultSites });
+    }
+    user.plex = who.id;
+    save();
+    return { user };
+  }
+
   async function signInWithPassword(email, password) {
     const user = byEmail(email);
     password = String(password || "").slice(0, 1024);
     // Always run scrypt so response time doesn't reveal which emails exist.
     const ok = await checkPassword(password, user?.password || DUMMY_HASH);
-    if (!ok || !user?.password) return null;
+    if (!ok || !user?.password || isBlocked(user)) return null;
     const { params } = parseHash(user.password);
     if (params.N !== SCRYPT.N || params.r !== SCRYPT.r || params.p !== SCRYPT.p) {
       user.password = await hashPassword(password); // upgrade an older, weaker hash
@@ -266,7 +318,7 @@ function createAccounts({ dataDir, ownerEmail, store }) {
   // Create an account (or reset a password) from an invite link.
   async function acceptInvite(token, { name, password, avatarColor }, defaultSites) {
     const invite = findInvite(token);
-    if (!invite) return { error: "This invite link has expired or was already used." };
+    if (!invite || isBlocked({ email: invite.email })) return { error: "This invite link has expired or was already used." };
     password = String(password || "");
     if (password.length < 8) return { error: "Use at least 8 characters for your password." };
     if (password.length > 1024) return { error: "That password is too long." };
@@ -304,7 +356,8 @@ function createAccounts({ dataDir, ownerEmail, store }) {
     if (!s.device && device) { s.device = device(); touched = true; }
     if (Date.now() - (s.seen || 0) > 3600_000 || (ip && s.ip !== ip)) { s.seen = Date.now(); if (ip) s.ip = ip; touched = true; }
     if (touched) save();
-    return byId(s.userId) || null;
+    const user = byId(s.userId);
+    return user && !isBlocked(user) ? user : null;
   }
   // Where they're signed in, most recently used first; id: a short piece of the hash.
   const sessionsOf = (userId, currentToken) => Object.entries(db.sessions).filter(([, s]) => s.userId === userId && s.expires >= Date.now())
@@ -357,7 +410,7 @@ function createAccounts({ dataDir, ownerEmail, store }) {
     return {
       users: db.users.map((u) => ({
         id: u.id, email: u.email, name: u.name, admin: !!u.admin,
-        google: !!u.google, password: !!u.password, tiles: u.sites.length, created: u.created,
+        google: !!u.google, plex: !!u.plex, password: !!u.password, blocked: isBlocked(u), tiles: u.sites.length, created: u.created,
       })),
       invites: db.invites.map((i) => ({
         id: i.hash.slice(0, 16), email: i.email, created: i.created, existing: !!byEmail(i.email),
@@ -365,6 +418,7 @@ function createAccounts({ dataDir, ownerEmail, store }) {
         expired: expired(i),
         tiles: (i.tiles || []).map((t) => t.name),
       })),
+      blocked: db.blocked.filter((b) => !byEmail(b.email)).map((b) => b.email), // without an account here
     };
   }
   function deleteUser(id) {
@@ -423,9 +477,9 @@ function createAccounts({ dataDir, ownerEmail, store }) {
   const allUsers = () => db.users;
 
   return {
-    load, flush, ensureOwner, signInWithGoogle, signInWithPassword, acceptInvite, findInvite, pendingInvite, byEmail,
+    load, flush, ensureOwner, signInWithGoogle, signInWithPlex, signInWithPassword, acceptInvite, findInvite, pendingInvite, byEmail,
     createInvite, renewInvite, deleteInvite, createSession, userForSession, endSession,
-    people, deleteUser, setSites, setName, changePassword, sessionsOf, endSessionById, endOtherSessions, setAvatarColor, setApp, allUsers, addSharedTile, ackSharedTiles, grantTile, grantStamp,
+    people, deleteUser, setBlocked, isBlocked, setSites, setName, changePassword, sessionsOf, endSessionById, endOtherSessions, setAvatarColor, setApp, allUsers, addSharedTile, ackSharedTiles, grantTile, grantStamp,
   };
 }
 

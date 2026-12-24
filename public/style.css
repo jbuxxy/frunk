@@ -1076,3 +1076,51 @@ dialog.party-pick { width: min(1100px, calc(100vw - 32px)); padding: 24px 28px 2
 dialog.sheet.narrow.with-pair { width: min(880px, calc(100vw - 32px)); }
 .with-pair .signin-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px; align-items: start; }
 @media (max-width: 700px) { .with-pair .signin-cols { grid-template-columns: 1fr; } .with-pair .signin-pair { order: -1; } }
+
+/* Sign in: Google or Plex (PLEX_SIGN_IN). */
+.signin-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 22px; border-radius: 16px; background: var(--bg); }
+.signin-tabs button {
+  min-height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--muted);
+  font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .08em;
+}
+.signin-tabs button[aria-selected="true"] { background: var(--raised); color: var(--text); }
+.plex-btn { background: var(--gold); }
+.plex-btn:active { background: var(--gold); filter: brightness(.9); }
+.plex-btn svg { fill: currentColor; }
+.signin-pair a { color: var(--text); font-weight: 600; }
+#signInPlex .signin-main { gap: 14px; }
+
+/* People: on a phone, one slim line each in a single list; a tap opens the details. */
+.person-email + .person-more::before { content: " · "; }
+.person-toggle { display: none; }
+@media (max-width: 640px) {
+  #signInPlex .signin-pair { order: 0; margin-top: 18px; }
+  #peopleList { gap: 0; border-radius: 16px; background: var(--bg); max-height: 50dvh; }
+  #peopleList .person { position: relative; flex: none; gap: 0 10px; padding: 9px 6px 9px 16px; border-radius: 0; background: none; }
+  #peopleList .person + .person { border-top: 1px solid var(--line); }
+  #peopleList .person > div:first-child { flex: 1 1 0; }
+  #peopleList .person-name { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.25; }
+  #peopleList .person:not(.open) .person-name span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #peopleList .person .hint { margin-top: 1px; font-size: 13px; line-height: 1.3; }
+  #peopleList .person:not(.open) .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #peopleList .badge-pill { flex: none; margin-left: 0; padding: 1px 7px; font-size: 11px; }
+  #peopleList .badge-pill.joined { display: none; } /* the green edge says it */
+  #peopleList .person-toggle {
+    display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0;
+    border: 0; background: none; color: var(--muted); font-size: 20px;
+  }
+  /* The whole line is the button; the open row's own buttons sit under it. */
+  #peopleList .person-toggle::before { content: ""; position: absolute; inset: 0 0 auto; height: 56px; }
+  #peopleList .person-toggle svg { transition: transform .15s; }
+  #peopleList .open .person-toggle svg { transform: rotate(180deg); }
+  #peopleList .person:not(.open) .person-email + .person-more, #peopleList .person:not(.open) .person-actions { display: none; }
+  #peopleList .open .person-email, #peopleList .open .person-more { display: block; }
+  #peopleList .open .person-more::before { content: none; }
+  #peopleList .person-actions { padding: 8px 0 4px; gap: 6px; }
+  #peopleList .person-actions .pill { padding: 0 11px; font-size: 14px; letter-spacing: .04em; }
+  .send-people { gap: 6px; }
+  .send-people .send-person { min-height: 54px; padding: 7px 12px 7px 16px; }
+  .send-people .person-name { font-size: 16px; }
+  .send-people .hint { margin-top: 0; font-size: 13px; }
+  .send-people .send-check { width: 26px; height: 26px; }
+}

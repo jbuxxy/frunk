@@ -247,11 +247,16 @@
   <!-- Sign in -->
   <dialog class="sheet narrow" id="signInDialog">
     <form method="dialog" id="signInForm">
-      <h2>Sign in</h2>
+      <h2>Sign In</h2>
+      <!-- With Plex sign-in on (PLEX_SIGN_IN): which way in. Google is the default. -->
+      <div class="signin-tabs" id="signInTabs" role="tablist" aria-label="Sign In With" hidden>
+        <button type="button" role="tab" id="signInTabGoogle" aria-controls="signInGoogle">Google</button>
+        <button type="button" role="tab" id="signInTabPlex" aria-controls="signInPlex">Plex</button>
+      </div>
       <p class="hint" id="signInNote" hidden></p>
       <!-- As CoDrive: Google and email on one side; beside them (anything but a phone), the
            QR code and its code, shown at once, for signing in from a phone with no typing. -->
-      <div class="signin-cols">
+      <div class="signin-cols" id="signInGoogle">
         <div class="signin-main">
           <a class="google-btn" id="googleBtn" href="/auth/google" hidden>
             <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
@@ -261,7 +266,6 @@
           <div class="or" id="orDivider" hidden><span>or</span></div>
           <label>Email<input name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-          <div class="hint error" id="signInError"></div>
           <!-- Always here; after three wrong passwords it's the obvious next step. -->
           <button type="button" class="pill forgot-link" id="forgotBtn">Forgot password?</button>
         </div>
@@ -274,10 +278,27 @@
           <div class="pair-left"><span class="pair-bar"><i id="pairBar"></i></span><span id="pairLeft"></span></div>
         </aside>
       </div>
+      <div class="signin-cols" id="signInPlex" hidden>
+        <div class="signin-main">
+          <a class="google-btn plex-btn" href="/auth/plex">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h6.5L19 12l-6.5 10H6l6.5-10z"/></svg>
+            Continue with Plex
+          </a>
+          <p class="hint center">For Anyone This Plex Server Is Shared With. No Invite Needed.</p>
+        </div>
+        <aside class="signin-pair" id="plexPair" aria-label="Sign In With a Plex Code">
+          <span class="eyebrow">Or Use a Code</span>
+          <div class="qr" id="plexQr"></div>
+          <div class="pair-code" id="plexCode"></div>
+          <p class="hint center" id="plexCodeHint"></p>
+          <div class="pair-left"><span class="pair-bar"><i id="plexBar"></i></span><span id="plexLeft"></span></div>
+        </aside>
+      </div>
+      <div class="hint error" id="signInError"></div>
       <div class="sheet-actions">
         <span class="spacer"></span>
         <button type="button" class="pill" id="signInCancel" data-close>Cancel</button>
-        <button type="submit" class="pill accent">Sign in</button>
+        <button type="submit" class="pill accent" id="signInSubmit">Sign In</button>
       </div>
     </form>
   </dialog>
@@ -448,6 +469,15 @@
             <button type="button" class="pill" id="copyApp">Copy Link</button>
           </div>
         </div>
+      </div>
+      <!-- With Plex sign-in on: everyone on the Plex server may join, except who's blocked. -->
+      <div class="invite-section" id="blockSection" hidden>
+        <div class="field-label">Block a Plex User</div>
+        <div class="invite-row">
+          <input id="blockEmail" type="email" placeholder="name@example.com" aria-label="Email to Block" autocapitalize="off" spellcheck="false">
+          <button type="button" class="pill" id="blockBtn">Block</button>
+        </div>
+        <p class="hint">Everyone Your Plex Server Is Shared With Can Sign In. Block Someone Here by Their Plex Email, Even Before They Join.</p>
       </div>
       <div class="sheet-actions">
         <span class="spacer"></span>

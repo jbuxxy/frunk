@@ -24,6 +24,8 @@ const FSP_PUBLIC = (process.env.FSP_PUBLIC_URL || "").replace(/\/$/, "");
 const FSP_ORIGIN = (() => { try { return FSP_PUBLIC && new URL(FSP_PUBLIC).origin; } catch { return ""; } })();
 const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || "";
 const GOOGLE_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
+// Sign in with Plex: anyone the Plex server (PLEX_URL) is shared with, no invite needed.
+const PLEX_SIGN_IN = /^(1|true|yes|on)$/i.test((process.env.PLEX_SIGN_IN || "").trim()) && !!process.env.PLEX_URL;
 const PUBLIC_DIR = path.join(__dirname, "public");
 // Reverse proxies (IPs or CIDRs, comma-separated) whose X-Forwarded-*/X-Real-IP
 // headers are believed. Anyone else could fake those headers.
@@ -648,7 +650,7 @@ function setCookie(res, req, name, value, maxAgeSec) {
 
 // The address as people know it ("::ffff:1.2.3.4" -> "1.2.3.4").
 const plainIp = (req) => String(clientIp(req) || "").replace(/^::ffff:/, "");
-// how: "google", "password", "invite" or "phone" (shown under Signed-in devices).
+// how: "google", "plex", "password", "invite" or "phone" (shown under Signed-in devices).
 function startSession(res, req, user, how) {
   setCookie(res, req, COOKIE, accounts.createSession(user.id, { device: describeDevice(req), ip: plainIp(req), how }), SESSION_DAYS * 86400);
 }
@@ -676,7 +678,8 @@ function clientIp(req) {
 }
 setInterval(() => {
   for (const [e, at] of forgotSent) if (Date.now() - at >= RATE_WINDOW) forgotSent.delete(e);
-  for (const map of [failures, pairStarts, forgotten]) {
+  for (const [id, p] of plexPins) if (Date.now() - p.created >= PLEX_PIN_MS) plexPins.delete(id);
+  for (const map of [failures, pairStarts, forgotten, plexStarts]) {
     for (const [ip, f] of map) if (Date.now() - f.since >= RATE_WINDOW) map.delete(ip);
   }
 }, RATE_WINDOW).unref();
@@ -713,6 +716,46 @@ function findPair(code) {
     else if (p.code === code) return p;
   }
   return null;
+}
+
+// ---------- Sign in with Plex (PLEX_SIGN_IN) ----------
+// Either on Plex's own page, which comes back here, or with a 4-character code entered at
+// plex.tv/link while the sign-in box polls. Plex numbers its codes in order, so a browser
+// only ever holds a random id for one, in a cookie: it can't ask about someone else's.
+const PLEX_PIN_MS = 15 * 60_000; // Plex's own limit
+const PLEX_COOKIE = { web: "frunk_plex", code: "frunk_plexcode" };
+const plexPins = new Map(); // random id -> { pinId, kind, created }
+const plexStarts = new Map(); // ip -> { count, since }
+function keepPlexPin(req, res, kind, id, pinId) {
+  plexPins.set(id, { pinId, kind, created: Date.now() });
+  setCookie(res, req, PLEX_COOKIE[kind], id, PLEX_PIN_MS / 1000);
+}
+function plexPin(req, kind) {
+  const id = cookies(req)[PLEX_COOKIE[kind]];
+  const pin = id && plexPins.get(id);
+  return pin && pin.kind === kind && Date.now() - pin.created < PLEX_PIN_MS ? { id, ...pin } : null;
+}
+// Signs this browser in once Plex says who they are: null while waiting, { ok }, or { code }.
+async function finishPlex(req, res, kind, pin) {
+  let found;
+  try {
+    found = await apps.byId("plex").link.check(pin.pinId);
+  } catch (err) {
+    plexPins.delete(pin.id);
+    console.warn(`Plex sign-in failed (${clientIp(req)}): ${err.message}`);
+    return { code: /^That /.test(err.message) ? "plex_no_access" : "plex_failed" };
+  }
+  if (!found) return null;
+  if (!plexPins.delete(pin.id)) return { code: "expired" }; // another request just used it
+  setCookie(res, req, PLEX_COOKIE[kind], "", 0);
+  const result = accounts.signInWithPlex(found.who, readSites());
+  if (result.error) {
+    console.warn(`Plex sign-in refused (${found.account}): ${result.error}`);
+    return { code: result.code };
+  }
+  console.log(`Plex sign-in: ${result.user.email}`);
+  startSession(res, req, result.user, "plex");
+  return { ok: true };
 }
 
 // ---------- Google sign-in (OpenID Connect, authorization code flow) ----------
@@ -877,6 +920,7 @@ on("GET", "/api/me", "anyone", ({ res, user }) => json(res, 200, {
   user: user && { ...publicUser(user), pickColor: !!user.pickColor, shared: sharedWith(user) },
   google: !!(GOOGLE_ID && GOOGLE_SECRET),
   googleClientId: GOOGLE_ID || undefined,
+  plex: PLEX_SIGN_IN,
   version: APP_VERSION,
   build: BUILD,
   // In the car, a Plex tile offers FSP instead (Plex's own player stops when the car moves).
@@ -921,6 +965,49 @@ on("POST", "/api/google/onetap", "anyone", async ({ req, res }) => {
   console.log(`Google One Tap sign-in: ${result.user.email}`);
   startSession(res, req, result.user, "google");
   return json(res, 200, { ok: true });
+});
+on("GET", "/auth/plex", "anyone", async ({ req, res }) => {
+  if (!PLEX_SIGN_IN) return redirect(res, "/?signin_error=plex_not_setup");
+  const ip = clientIp(req);
+  if (overLimit(plexStarts, ip, 20)) return redirect(res, "/?signin_error=plex_busy");
+  noteAttempt(plexStarts, ip);
+  try {
+    const id = crypto.randomBytes(24).toString("base64url");
+    const { id: pinId, url } = await apps.byId("plex").link.startWeb(`${publicOrigin(req)}/auth/plex/callback`);
+    keepPlexPin(req, res, "web", id, pinId);
+    return redirect(res, url);
+  } catch (err) {
+    console.warn(`Plex sign-in couldn't start: ${err.message}`);
+    return redirect(res, "/?signin_error=plex_failed");
+  }
+});
+on("GET", "/auth/plex/callback", "anyone", async ({ req, res }) => {
+  const pin = PLEX_SIGN_IN && plexPin(req, "web");
+  if (!pin) return redirect(res, "/?signin_error=plex_expired");
+  const r = await finishPlex(req, res, "web", pin);
+  if (!r) return redirect(res, "/?signin_error=plex_cancelled");
+  return redirect(res, r.ok ? "/" : `/?signin_error=${r.code}`);
+});
+// The 4-character code: start, then poll until it's entered at plex.tv/link.
+on("POST", "/api/plex/code", "anyone", async ({ req, res }) => {
+  if (!PLEX_SIGN_IN) return json(res, 404, { error: "Plex Sign-In Isn't Set Up" });
+  const ip = clientIp(req);
+  if (overLimit(plexStarts, ip, 20)) return json(res, 429, { error: "Too Many Attempts, Try Again Later" });
+  noteAttempt(plexStarts, ip);
+  try {
+    const pin = await apps.byId("plex").link.start();
+    keepPlexPin(req, res, "code", crypto.randomBytes(24).toString("base64url"), pin.id);
+    return json(res, 200, { code: pin.code, link: `https://plex.tv/link?pin=${encodeURIComponent(pin.code)}`, expiresIn: PLEX_PIN_MS / 1000 });
+  } catch (err) {
+    console.warn(`Plex sign-in couldn't start: ${err.message}`);
+    return json(res, 502, { error: "Couldn't Reach Plex" });
+  }
+});
+on("GET", "/api/plex/code", "anyone", async ({ req, res }) => {
+  const pin = PLEX_SIGN_IN && plexPin(req, "code");
+  if (!pin) return json(res, 200, { status: "expired" });
+  const r = await finishPlex(req, res, "code", pin);
+  return json(res, 200, !r ? { status: "waiting" } : r.ok ? { status: "approved" } : { status: "failed", code: r.code });
 });
 on("POST", "/api/login", "anyone", async ({ req, res }) => {
   const ip = clientIp(req);
@@ -1116,7 +1203,7 @@ on("POST", "/api/forgot", "anyone", async ({ req, res }) => {
   noteAttempt(forgotten, ip);
   if (!mailer) return json(res, 200, { ok: false, noEmail: true });
   const user = accounts.byEmail(((await readBody(req)) || {}).email);
-  if (user?.password && !forgotSent.has(user.email)) {
+  if (user?.password && !accounts.isBlocked(user) && !forgotSent.has(user.email)) {
     forgotSent.set(user.email, Date.now());
     const invite = accounts.createInvite(user.email, []);
     if (invite) void emailInvite(invite, inviteLink(req, invite).link, null);
@@ -1137,6 +1224,7 @@ on("POST", "/api/admin/invites", "admin", async ({ req, res, user }) => {
   }
   const invite = accounts.createInvite(email, picked);
   if (!invite) return json(res, 400, { error: "That doesn't look like an email address." });
+  accounts.setBlocked(invite.email, false); // invited: wanted again
   return sendInvite(req, res, user, invite);
 });
 on("POST", "/api/admin/invites/:id/renew", "admin", ({ req, res, params, user }) => {
@@ -1158,6 +1246,12 @@ on("DELETE", "/api/admin/invites/:id", "admin", ({ res, params }) => {
 });
 on("DELETE", "/api/admin/users/:id", "admin", ({ res, params }) => {
   if (!accounts.deleteUser(params.id)) return json(res, 400, { error: "Can't remove that account." });
+  return json(res, 200, { ok: true });
+});
+// Block (or unblock) an email: someone with an account, or someone who hasn't joined yet.
+on("POST", "/api/admin/blocked", "admin", async ({ req, res }) => {
+  const { email, blocked } = (await readBody(req)) || {};
+  if (!accounts.setBlocked(email, blocked !== false)) return json(res, 400, { error: "Enter the Email of Someone Who Isn't an Admin" });
   return json(res, 200, { ok: true });
 });
 // Copy one of the admin's own tiles onto other people's pages, at the end.
@@ -1232,7 +1326,7 @@ on("POST", "/api/access/check", "anyone", async ({ req, res }) => {
     return json(res, 401, { error: "Unknown app key." });
   }
   const { email } = (await readBody(req)) || {};
-  return json(res, 200, access.check(app, email, accounts.allUsers()));
+  return json(res, 200, access.check(app, email, accounts.allUsers().filter((u) => !accounts.isBlocked(u))));
 });
 
 // ---------- Watch Party ----------
@@ -1608,6 +1702,7 @@ function onListening() {
   console.log(`Frunk listening on :${port}`);
   if (!process.env.FRUNK_OWNER_EMAIL) console.warn("FRUNK_OWNER_EMAIL isn't set — nobody is admin and nobody can be invited.");
   if (!GOOGLE_ID || !GOOGLE_SECRET) console.warn("GOOGLE_CLIENT_ID/SECRET aren't set — Google sign-in is off.");
+  if (/^(1|true|yes|on)$/i.test((process.env.PLEX_SIGN_IN || "").trim()) && !PLEX_SIGN_IN) console.warn("PLEX_SIGN_IN needs PLEX_URL — Plex sign-in is off.");
   if (!mailer) console.warn("SMTP_* isn't set — invites won't be emailed (links are copied instead).");
   // First run (or Google not set up yet): give the owner a way in.
   const owner = process.env.FRUNK_OWNER_EMAIL && accounts.byEmail(process.env.FRUNK_OWNER_EMAIL);

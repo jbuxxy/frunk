@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
-const { fakeCdn, fakeAbs, fakePlex, ABS_KEY, startServer, signUp, serverWithPeople } = require("./helpers");
+const { OWNER, fakeCdn, fakeAbs, fakePlex, ABS_KEY, startServer, signUp, serverWithPeople } = require("./helpers");
 
 test("a tile keeps its fullscreen choice (true or false), and only that", async (t) => {
   const { srv, member } = await serverWithPeople();
@@ -906,4 +906,103 @@ test("watch party push-to-talk: one talker, voice to everyone else, guests only 
   const off = await talk(admin, host.member, { action: "start" });
   assert.match(off.body.error, /off in this party/);
   await Promise.all([hostEvents.close(), memberEvents.close(), guestEvents.close()]);
+});
+
+test("sign in with Plex: off unless PLEX_SIGN_IN is set", async (t) => {
+  const plex = await fakePlex();
+  const srv = await startServer({ env: plex.env });
+  t.after(() => Promise.all([srv.stop(), plex.close()]));
+  assert.equal((await srv.request("GET", "/api/me")).body.plex, false);
+  assert.equal((await srv.request("POST", "/api/plex/code")).status, 404);
+  assert.equal((await srv.request("GET", "/auth/plex")).headers.get("location"), "/?signin_error=plex_not_setup");
+});
+
+test("sign in with Plex: code or Plex's page, matched emails, removal", async (t) => {
+  const plex = await fakePlex();
+  const { srv, admin, member } = await serverWithPeople({ env: { ...plex.env, PLEX_SIGN_IN: "true" } });
+  t.after(() => Promise.all([srv.stop(), plex.close()]));
+  const jar = (r) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const people = async () => (await srv.request("GET", "/api/admin/people", { cookie: admin })).body.users;
+  // One sign-in with the code, as this Plex account.
+  const withCode = async (user, owned = false) => {
+    Object.assign(plex, { user, owned, linked: true });
+    const cookie = jar(await srv.request("POST", "/api/plex/code"));
+    return srv.request("GET", "/api/plex/code", { cookie });
+  };
+  assert.equal((await srv.request("GET", "/api/me")).body.plex, true);
+
+  // The code: waiting until it's entered, and only for the browser that asked.
+  const started = await srv.request("POST", "/api/plex/code");
+  assert.deepEqual([started.body.code, started.body.link], ["ABCD", "https://plex.tv/link?pin=ABCD"]);
+  assert.equal((await srv.request("GET", "/api/plex/code", { cookie: jar(started) })).body.status, "waiting");
+  assert.equal((await srv.request("GET", "/api/plex/code", { cookie: "frunk_plexcode=42" })).body.status, "expired");
+
+  // New, not invited: an account of their own, whose tiles open no other apps.
+  const ann = { id: 7, email: "Ann@example.com", confirmed: true, username: "ann" };
+  const joined = await withCode(ann);
+  assert.equal(joined.body.status, "approved");
+  assert.equal((await srv.request("GET", "/api/me", { cookie: joined.cookie })).body.user.email, "ann@example.com");
+  const { key } = (await srv.request("POST", "/api/admin/access", { cookie: admin, body: { name: "Netflix", address: (await srv.request("GET", "/api/default")).body[0].url } })).body;
+  const allowed = async (email) => (await srv.request("POST", "/api/access/check", { headers: { authorization: `Bearer ${key}` }, body: { email } })).body.allowed;
+  assert.equal(await allowed("member@example.com"), true);
+  assert.equal(await allowed("ann@example.com"), false);
+
+  // Same confirmed email: the account that's there, not a second one.
+  const mem = await withCode({ id: 8, email: "member@example.com", confirmed: true });
+  assert.equal(mem.body.status, "approved");
+  const row = (await people()).filter((u) => u.email === "member@example.com");
+  assert.deepEqual(row.map((u) => [u.plex, u.password]), [[true, true]]);
+  assert.equal((await srv.request("GET", "/api/me", { cookie: member })).body.user.email, "member@example.com");
+
+  // Refused: an unconfirmed email, the admin's email without the server, no access.
+  assert.deepEqual((await withCode({ id: 9, email: "member@example.com" })).body, { status: "failed", code: "plex_unconfirmed" });
+  assert.deepEqual((await withCode({ id: 9, email: OWNER, confirmed: true })).body, { status: "failed", code: "plex_admin" });
+  plex.shared = false;
+  assert.deepEqual((await withCode(ann)).body, { status: "failed", code: "plex_no_access" });
+  plex.shared = true;
+  assert.equal((await withCode({ id: 10, email: OWNER, confirmed: true }, true)).body.status, "approved");
+
+  // Plex's own page, and back.
+  Object.assign(plex, { user: ann, owned: false });
+  const go = await srv.request("GET", "/auth/plex");
+  const to = new URL(go.headers.get("location"));
+  assert.equal(to.origin, "https://app.plex.tv");
+  assert.match(new URLSearchParams(to.hash.slice(2)).get("forwardUrl"), /\/auth\/plex\/callback$/);
+  const back = await srv.request("GET", "/auth/plex/callback", { cookie: jar(go) });
+  assert.equal(back.headers.get("location"), "/");
+  assert.ok(back.cookie);
+  assert.equal((await srv.request("GET", "/auth/plex/callback", { cookie: jar(go) })).headers.get("location"), "/?signin_error=plex_expired", "single use");
+
+  // Removed people can come back with Plex; blocked ones can't, however they sign in.
+  const id = (await people()).find((u) => u.email === "ann@example.com").id;
+  await srv.request("DELETE", `/api/admin/users/${id}`, { cookie: admin });
+  const again = await withCode(ann);
+  assert.equal(again.body.status, "approved");
+  const block = (email, blocked = true) => srv.request("POST", "/api/admin/blocked", { cookie: admin, body: { email, blocked } });
+  await block("ann@example.com");
+  assert.equal((await srv.request("GET", "/api/me", { cookie: again.cookie })).body.user, null, "signed out");
+  assert.deepEqual((await withCode(ann)).body, { status: "failed", code: "blocked" });
+  await block("ann@example.com", false);
+  assert.equal((await withCode(ann)).body.status, "approved");
+
+  // Blocked with a password; Forgot password doesn't undo it. Not the admin.
+  await block("member@example.com");
+  const login = () => srv.request("POST", "/api/login", { body: { email: "member@example.com", password: "a-long-password" } });
+  assert.equal((await login()).status, 401);
+  assert.equal(await allowed("member@example.com"), false);
+  await srv.request("POST", "/api/forgot", { body: { email: "member@example.com" } });
+  assert.equal((await login()).status, 401);
+  await block("member@example.com", false);
+  assert.equal((await login()).status, 200);
+  assert.equal((await block(OWNER)).status, 400);
+
+  // Blocked before joining: still blocked after changing their email at Plex. An invite unblocks.
+  const bob = { id: 11, email: "bob@example.com", confirmed: true };
+  await block("bob@example.com");
+  assert.deepEqual((await srv.request("GET", "/api/admin/people", { cookie: admin })).body.blocked, ["bob@example.com"]);
+  assert.equal((await withCode(bob)).body.code, "blocked");
+  assert.equal((await withCode({ ...bob, email: "other@example.com" })).body.code, "blocked");
+  await srv.request("POST", "/api/admin/invites", { cookie: admin, body: { email: "bob@example.com" } });
+  assert.equal((await withCode(bob)).body.status, "approved");
+  assert.equal(await allowed("bob@example.com"), true, "invited: the default page counts");
 });

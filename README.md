@@ -50,7 +50,8 @@ the browser into fullscreen with one tap.
   their screen (at once if Frunk is open, otherwise at their next visit).
 - **Your own color.** Each person picks the color of their profile circle by
   tapping it in their account menu.
-- **Accounts.** Invite-only. People sign in with Google or a password, and each
+- **Accounts.** Invite-only, unless you turn on Plex sign-in for everyone your Plex
+  server is shared with (`PLEX_SIGN_IN`). People sign in with Google or a password, and each
   person has their own page. Signed-out visitors see a default page that the admin
   edits.
 - **Sign in with your phone.** The car shows a QR code, you approve it on your
@@ -107,6 +108,7 @@ All settings are environment variables. Only `FRUNK_OWNER_EMAIL` is required.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in. See [Google sign-in](docs/google-sign-in.md). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email invites. Port 465 uses implicit TLS; anything else uses STARTTLS. Without SMTP, invite links are copied for you to send. |
 | `PLEX_URL` | Your Plex server, e.g. `https://plex.example.com`, for the Watch Party. People connect by entering a code at plex.tv/link; Frunk keeps a token for this server only. |
+| `PLEX_SIGN_IN` | Optional: `true` adds **Plex** next to Google on the sign-in screen (needs `PLEX_URL`). Anyone that server is shared with can then join Frunk without an invite, except people you block under **People**. Off by default. |
 | `ABS_URL` | Your Audiobookshelf server, e.g. `https://abs.example.com`, for the Watch Party. People connect their own account to it with an API key; Frunk only ever talks to this address. |
 | `FSP_URL`, `FSP_SECRET` | Optional: an FSP (Front Seat Plex) server on your LAN and its partner secret. In the Tesla, Plex parties then play on a canvas the car doesn't pause while driving, one shared stream per party (H.264 from FSP's iGPU at 720p on newer cars and 480p on older ones, picked by the car's model; MPEG-1 only for a car without an H.264 decoder; a car that keeps running out of sound is offered a lower quality, never switched by itself). Without it the car uses the normal player, which Drive pauses. |
 | `FSP_PUBLIC_URL` | Optional: FSP's public address, e.g. `https://fsp.example.com`. Party cars then stream straight from FSP (with a one-time ticket Frunk gets for them), so Frunk passes no video on; without it, Frunk relays each car's stream. And an FSP tile counts as Plex in a Watch Party: badged, and it opens the Plex picker. In the car, tapping a Plex tile offers to open FSP instead (Plex's own player stops when the car moves), with an option to remember the choice. |
@@ -198,6 +200,17 @@ one containing `Tesla` (Chrome DevTools → Network conditions).
 **Google sign-in**
 - Google tokens are verified before anyone is signed in, and only invited
   people can create an account.
+
+**Plex sign-in** (`PLEX_SIGN_IN`, off by default)
+- Only Plex accounts that can see the server at `PLEX_URL` get in. Stop sharing it with
+  someone and they can't sign in with Plex again, but devices already signed in stay so
+  until you remove them under **People**.
+- A Plex account joins an existing Frunk account with the same email only if Plex has
+  confirmed that email. The admin's account also needs the Plex server's owner.
+- Someone who joined without an invite gets the default page, but its tiles don't count
+  for Frunk Access until you **Send** them.
+- Someone you remove can join again with Plex while the server is shared with them. **Block**
+  (under **People**) keeps them out, however they sign in, until you unblock or invite them.
 
 **Requests and responses**
 - Every state-changing API call must be a JSON request, which blocks cross-site

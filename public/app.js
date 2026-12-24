@@ -823,7 +823,96 @@
   }
 
   const signInDialog = $("signInDialog");
-  function openSignIn(error = "", note = "") {
+  // Google (and email) or Plex, when both are on. Each side has its own QR code and code.
+  let pairHere = false;
+  function showSignInTab(tab) {
+    const plex = tab === "plex";
+    $("signInTabGoogle").setAttribute("aria-selected", String(!plex));
+    $("signInTabPlex").setAttribute("aria-selected", String(plex));
+    $("signInGoogle").hidden = plex;
+    $("signInPlex").hidden = !plex;
+    $("signInSubmit").hidden = plex;
+    signInDialog.classList.toggle("with-pair", plex ? !IS_PHONE : pairHere);
+    if (plex) startPlexCode();
+    else stopPlexCode();
+  }
+  $("signInTabGoogle").onclick = () => { $("signInError").textContent = ""; showSignInTab("google"); };
+  $("signInTabPlex").onclick = () => { $("signInError").textContent = ""; showSignInTab("plex"); };
+
+  // Why a sign-in with Plex didn't work (codes from the server).
+  const PLEX_ERRORS = {
+    plex_no_access: "That Plex Account Can't See This Server. Ask the Owner to Share It With You.",
+    plex_unconfirmed: "Confirm Your Email in Your Plex Account First, Then Try Again.",
+    blocked: "This Account Is Blocked on Frunk.",
+    plex_admin: "That Email Belongs to Frunk's Admin. Sign In Another Way.",
+    plex_other: "That Email Already Uses a Different Plex Account Here.",
+    plex_expired: "Plex Sign-In Took Too Long, Try Again.",
+    plex_cancelled: "Plex Sign-In Was Cancelled.",
+    plex_busy: "Too Many Attempts, Try Again Later.",
+    plex_not_setup: "Plex Sign-In Isn't Set Up.",
+    plex_failed: "Plex Sign-In Failed, Try Again.",
+  };
+  // Plex's 4-character code, for plex.tv/link: polls until it's entered there, while the
+  // Plex side is showing. Going back and forth keeps the same code.
+  let plexCode = null, plexTimer = null, plexTick = null, plexRenewals = 0;
+  function stopPlexCode() {
+    clearTimeout(plexTimer);
+    clearInterval(plexTick);
+    plexTimer = plexTick = null;
+  }
+  const plexShowing = () => signInDialog.open && !$("signInPlex").hidden;
+  async function startPlexCode() {
+    stopPlexCode();
+    if (!plexCode || plexCode.until - Date.now() < 30_000) {
+      plexCode = null;
+      $("plexPair").hidden = true;
+      try {
+        const [r] = await Promise.all([api("/api/plex/code", { method: "POST", body: "{}" }), IS_PHONE ? null : loadQr()]);
+        plexCode = { ...r, until: Date.now() + r.expiresIn * 1000 };
+      } catch (err) {
+        if (plexShowing()) $("signInError").textContent = err.message; // the button still works
+        signInDialog.classList.remove("with-pair");
+        return;
+      }
+      if (!plexShowing()) return;
+    }
+    stopPlexCode();
+    const code = plexCode;
+    $("plexPair").hidden = false;
+    $("plexCode").textContent = code.code;
+    $("plexQr").hidden = IS_PHONE; // it's the one that scans
+    if (!IS_PHONE) {
+      const qr = qrcode(0, "M");
+      qr.addData(code.link);
+      qr.make();
+      $("plexQr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    }
+    const link = Object.assign(document.createElement("a"), { href: code.link, target: "_blank", rel: "noopener", textContent: "plex.tv/link" });
+    $("plexCodeHint").replaceChildren(IS_PHONE ? "Enter It at " : "Scan With Your Phone and Sign In to Plex There. Or Go to ", link, IS_PHONE ? " on Any Device." : " and Type the Code.");
+    const tick = () => {
+      const left = Math.max(0, code.until - Date.now());
+      $("plexLeft").textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
+      $("plexBar").style.width = `${(left / (code.expiresIn * 1000)) * 100}%`;
+    };
+    tick();
+    plexTick = setInterval(tick, 1000);
+    const poll = async () => {
+      const r = await api("/api/plex/code").catch(() => ({ status: "waiting" })); // network blip: keep waiting
+      if (r.status === "approved") return location.replace("/");
+      if (!plexShowing() || plexCode !== code) return;
+      if (r.status === "waiting") return (plexTimer = setTimeout(poll, 2500));
+      plexCode = null;
+      if (r.status === "failed") $("signInError").textContent = PLEX_ERRORS[r.code] || PLEX_ERRORS.plex_failed;
+      if (++plexRenewals <= 4) return startPlexCode();
+      stopPlexCode();
+      $("plexPair").hidden = true;
+      signInDialog.classList.remove("with-pair");
+    };
+    plexTimer = setTimeout(poll, 2500);
+  }
+  signInDialog.addEventListener("close", stopPlexCode);
+
+  function openSignIn(error = "", note = "", tab = "google") {
     $("signInForm").reset();
     $("signInNote").textContent = note;
     $("signInNote").hidden = !note;
@@ -833,10 +922,13 @@
     $("signInError").textContent = error;
     // The QR code and its code beside the form, at once: anywhere but a phone (it's the one
     // that scans), and not on the phone that's approving a car.
-    const pairHere = !note && !IS_PHONE;
+    pairHere = !note && !IS_PHONE;
     $("signInPair").hidden = !pairHere;
-    signInDialog.classList.toggle("with-pair", pairHere);
+    $("signInTabs").hidden = !me.plex;
+    $("signInTabGoogle").textContent = me.google ? "Google" : "Email";
+    plexRenewals = 0;
     signInDialog.showModal();
+    showSignInTab(me.plex ? tab : "google");
     if (pairHere) { pairRenewals = 0; showPairCode(); }
     offerGoogleAccounts();
   }
@@ -969,7 +1061,7 @@
   };
   // Where they're signed in: each browser, phone and car, what it is, how and when it
   // signed in, when it was last used and from what network. Sign one out, or all others.
-  const HOW = { google: "with Google", password: "with a password", invite: "from an invite link", phone: "with a phone" };
+  const HOW = { google: "with Google", plex: "with Plex", password: "with a password", invite: "from an invite link", phone: "with a phone" };
   const KIND = { car: "🚗", phone: "📱", tablet: "📱", computer: "💻" };
   async function loadDevices() {
     const list = $("devicesList");
@@ -1129,7 +1221,8 @@
       [pair] = await Promise.all([api("/api/pair/start", { method: "POST", body: "{}" }), loadQr()]);
     } catch (err) {
       $("signInPair").hidden = true; // the form still works
-      signInDialog.classList.remove("with-pair");
+      pairHere = false;
+      if (!plexShowing()) signInDialog.classList.remove("with-pair");
       return;
     }
     if (!signInDialog.open) return;
@@ -1165,7 +1258,8 @@
         // Keep the screen useful: a new code, up to an hour of waiting.
         if (++pairRenewals <= 6) return showPairCode();
         $("signInPair").hidden = true;
-        signInDialog.classList.remove("with-pair");
+        pairHere = false;
+        if (!plexShowing()) signInDialog.classList.remove("with-pair");
         return;
       }
       pairTimer = setTimeout(poll, 2000);
@@ -1304,6 +1398,17 @@
     void renderAccess();
   };
 
+  // Blocked: signed out everywhere, and no way in (Google, password or Plex).
+  async function setBlocked(email, blocked) {
+    if (blocked && !confirm(`Block ${email}? They're Signed Out Everywhere and Can't Sign In Until You Unblock Them.`)) return;
+    await api("/api/admin/blocked", { method: "POST", body: JSON.stringify({ email, blocked }) });
+    $("blockEmail").value = "";
+    toast(blocked ? `Blocked ${email}` : `Unblocked ${email}`);
+    openPeople();
+  }
+  $("blockBtn").onclick = () => $("blockEmail").value.trim() && pressed($("blockBtn"), () => setBlocked($("blockEmail").value.trim(), true));
+  $("blockEmail").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("blockBtn").click(); } }; // not the Invite button
+
   async function openPeople() {
     let data;
     try {
@@ -1314,13 +1419,15 @@
     const list = $("peopleList");
     list.replaceChildren();
     // badge: [label, kind] where kind is "joined" | "invited" | "expired"
-    const row = (title, sub, actions, badge = null) => {
+    // On a phone each is one slim line (name, email); a tap on it opens the rest: how they
+    // sign in, their tiles, and the buttons.
+    const row = (title, email, more, actions, badge = null) => {
       const r = document.createElement("div");
       r.className = `person ${badge ? badge[1] : ""}`;
       const text = document.createElement("div");
       const t = document.createElement("div");
       t.className = "person-name";
-      t.textContent = title;
+      t.append(Object.assign(document.createElement("span"), { textContent: title }));
       if (badge) {
         const b = document.createElement("span");
         b.className = `badge-pill ${badge[1]}`;
@@ -1329,8 +1436,16 @@
       }
       const st = document.createElement("div");
       st.className = "hint";
-      st.textContent = sub;
+      if (email) st.append(Object.assign(document.createElement("span"), { className: "person-email", textContent: email }));
+      st.append(Object.assign(document.createElement("span"), { className: "person-more", textContent: more }));
       text.append(t, st);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "person-toggle";
+      toggle.setAttribute("aria-label", `Details for ${title}`);
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      toggle.onclick = () => toggle.setAttribute("aria-expanded", String(r.classList.toggle("open")));
       const acts = document.createElement("div");
       acts.className = "person-actions";
       for (const [label, cls, fn, done] of actions) {
@@ -1341,14 +1456,14 @@
         b.onclick = () => pressed(b, fn, done);
         acts.append(b);
       }
-      r.append(text, acts);
+      r.append(text, toggle, acts);
       list.append(r);
     };
     $("inviteHint").textContent = data.email
       ? "We'll email them a link to join. They can also just sign in with Google using that email."
       : "Email isn't set up, so the invite link is copied for you to send. They can also sign in with Google using that email.";
     for (const u of data.users) {
-      const how = [u.google && "Google", u.password && "password"].filter(Boolean).join(" + ") || "not signed in yet";
+      const how = [u.google && "Google", u.plex && "Plex", u.password && "password"].filter(Boolean).join(" + ") || "not signed in yet";
       const actions = [];
       if (!u.admin) {
         actions.push(["Reset password", "", async () => {
@@ -1356,18 +1471,21 @@
           deliverInvite(inv);
           openPeople();
         }]);
+        actions.push([u.blocked ? "Unblock" : "Block", "", () => setBlocked(u.email, !u.blocked)]);
         actions.push(["Remove", "danger", async () => {
-          if (!confirm(`Remove ${u.email} and their tiles?`)) return;
+          if (!confirm(`Remove ${u.email} and Their Tiles?${me.plex ? " They Can Join Again With Plex While Your Server Is Shared With Them. To Keep Them Out, Use Block." : ""}`)) return;
           await api(`/api/admin/users/${u.id}`, { method: "DELETE" });
           openPeople();
         }]);
       }
-      row(`${u.name}${u.admin ? " · admin" : ""}`, `${u.email} · ${how} · ${u.tiles} tiles`, actions, ["✓ Joined", "joined"]);
+      row(`${u.name}${u.admin ? " · admin" : ""}`, u.email, `${how} · ${u.tiles} ${u.tiles === 1 ? "tile" : "tiles"}`, actions, u.blocked ? ["Blocked", "expired"] : ["Joined", "joined"]);
     }
+    for (const email of data.blocked) row(email, "", "Can't Join or Sign In", [["Unblock", "", () => setBlocked(email, false)]], ["Blocked", "expired"]);
+    $("blockSection").hidden = !me.plex;
     for (const i of data.invites) {
       const carries = i.tiles && i.tiles.length ? ` · with ${i.tiles.join(", ")}` : "";
       if (i.expired) {
-        row(i.email, `${i.existing ? "Password reset link" : "Invite"} expired ${fmtDate(i.expires)}${carries}`, [
+        row(i.email, "", `${i.existing ? "Password reset link" : "Invite"} expired ${fmtDate(i.expires)}${carries}`, [
           ["Re-invite", "", async () => {
             try {
               deliverInvite(await api(`/api/admin/invites/${i.id}/renew`, { method: "POST", body: "{}" }));
@@ -1383,7 +1501,7 @@
         ], ["Expired", "expired"]);
         continue;
       }
-      row(i.email, `${i.existing ? "Password reset link · " : ""}Expires ${fmtDate(i.expires)}${carries}`, [
+      row(i.email, "", `${i.existing ? "Password reset link · " : ""}Expires ${fmtDate(i.expires)}${carries}`, [
         ...(data.email ? [["Resend email", "", async () => {
           await api(`/api/admin/invites/${i.id}/resend`, { method: "POST", body: "{}" });
           toast(`Emailed ${i.email} again`);
@@ -1983,8 +2101,9 @@
         not_invited: "That Google account hasn't been invited to Frunk.",
         unverified: "Your Google email isn't verified.",
         not_setup: "Google sign-in isn't set up.",
+        ...PLEX_ERRORS,
       }[q.get("signin_error")] || "Google sign-in failed, try again.";
-      openSignIn(why, store.sget("frunk-pair") ? "Sign in on this phone to approve your car." : "");
+      openSignIn(why, store.sget("frunk-pair") ? "Sign in on this phone to approve your car." : "", /^plex_/.test(q.get("signin_error")) ? "plex" : "google");
     } else if (location.pathname === "/pair" || q.get("pair") || store.sget("frunk-pair")) {
       // "?" = no code yet: ask for it once signed in (typed-in fallback for no camera).
       const code = q.get("pair") || store.sget("frunk-pair") || "?";

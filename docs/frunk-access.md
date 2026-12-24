@@ -6,7 +6,8 @@ to invite them there too.
 
 - **Only tiles you gave count.** A tile counts if it's on your default page, in an invite
   you sent, or sent with **Send**. A tile someone adds themselves, or edits to point
-  somewhere else, grants nothing.
+  somewhere else, grants nothing. Neither does the default page for someone who joined with
+  Plex and no invite (`PLEX_SIGN_IN`): send them the tile.
 - **One tile, one app.** A tile for your TV app opens only your TV app.
 - **Your app decides what happens next.** The usual approach is to create the account on
   that first sign-in and keep it from then on. Removing the tile in Frunk later doesn't

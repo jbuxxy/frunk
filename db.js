@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS invites (
   created timestamptz NOT NULL,
   data jsonb NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS blocked (
+  email text PRIMARY KEY,
+  plex text
+);
 CREATE TABLE IF NOT EXISTS access_apps (
   id text PRIMARY KEY,
   name text NOT NULL,

@@ -5,7 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { fakeCdn, startServer, request } = require("./helpers");
+const { fakeCdn, fakePlex, startServer, request } = require("./helpers");
 
 let puppeteer;
 try { puppeteer = require("puppeteer-core"); } catch {}
@@ -140,6 +140,42 @@ test("main screens work in a real browser", { skip }, async (t) => {
     await page.waitForFunction(() => document.getElementById("toast").textContent === "Your car is signed in.");
     await car.waitForSelector("#accountBtn:not([hidden])", { timeout: 10_000 });
     await carCtx.close();
+  });
+
+  await t.test("sign in: Google or Plex, each with its code; People is slim on a phone", async () => {
+    const plex = await fakePlex();
+    const two = await startServer({ cdn, env: { ...plex.env, PLEX_SIGN_IN: "true", GOOGLE_CLIENT_ID: "test", GOOGLE_CLIENT_SECRET: "test" } });
+    t.after(() => Promise.all([two.stop(), plex.close()]));
+    const carCtx = await browser.createBrowserContext();
+    const car = await carCtx.newPage(); // (not watched: Google refuses the made-up client id)
+    await car.setViewport({ width: 1100, height: 800 });
+    await car.goto(two.base);
+    await car.click("#signInBtn");
+    await car.waitForSelector("#signInTabs:not([hidden])");
+    assert.equal(await car.$eval("#signInTabGoogle", (b) => b.getAttribute("aria-selected")), "true", "Google first");
+    await car.waitForSelector("#pairQr svg");
+    await car.click("#signInTabPlex");
+    await car.waitForSelector("#plexQr svg");
+    assert.equal(await car.$eval("#plexCode", (el) => el.textContent), "ABCD");
+    Object.assign(plex, { linked: true, user: { id: 5, email: "ann@example.com", confirmed: true, title: "Ann" } });
+    await car.waitForSelector("#accountBtn:not([hidden])", { timeout: 10_000 });
+    await carCtx.close();
+
+    const ownerCtx = await browser.createBrowserContext();
+    const p = watch(await ownerCtx.newPage(), "people");
+    await p.setViewport(PHONE);
+    await p.goto(two.base);
+    await p.evaluate((token) => fetch("/api/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token, name: "Owner", password: "a-long-password" }) }), two.ownerToken);
+    await p.goto(two.base);
+    await p.waitForSelector("#accountBtn:not([hidden])");
+    await sleep(300);
+    await p.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.getElementById("peopleBtn").click(); });
+    await p.waitForSelector("#peopleDialog[open] .person");
+    const row = "#peopleList .person:nth-child(2)";
+    assert.ok(await p.$eval(row, (el) => el.offsetHeight) <= 60, "one slim line");
+    await p.click(`${row} .person-toggle`);
+    assert.deepEqual(await p.$$eval(`${row} .person-actions button`, (bs) => bs.filter((b) => b.offsetHeight).map((b) => b.textContent)), ["Reset password", "Block", "Remove"]);
+    await ownerCtx.close();
   });
 
   assert.deepEqual(problems, []);

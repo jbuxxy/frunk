@@ -102,7 +102,8 @@ async function fakeAbs() {
 async function fakePlex() {
   // decided: sessions Plex was asked about first (it refuses to start others);
   // decisionCode: 2000+ for something that can't be played.
-  const plex = { linked: false, shared: true, started: [], stopped: [], segmentTokens: [], decided: new Set(), decisionCode: 1001, photos: [] };
+  // user, owned: the Plex account that entered the code.
+  const plex = { user: {}, owned: false, linked: false, shared: true, started: [], stopped: [], segmentTokens: [], decided: new Set(), decisionCode: 1001, photos: [] };
   const movie = { ratingKey: "100", type: "movie", title: "Arrival", year: 2016, thumb: "/t/100" };
   const show = { ratingKey: "200", type: "show", title: "Bluey", childCount: 3, thumb: "/t/200" };
   const season = { ratingKey: "201", type: "season", title: "Season 1", parentTitle: "Bluey" };
@@ -113,8 +114,8 @@ async function fakePlex() {
     const list = (Metadata) => json({ MediaContainer: { Metadata } });
     if (pathname === "/tv/api/v2/pins" && req.method === "POST") return json({ id: 42, code: "ABCD" });
     if (pathname === "/tv/api/v2/pins/42") return json({ id: 42, authToken: plex.linked ? "account-token" : null });
-    if (pathname === "/tv/api/v2/resources") return json(plex.shared ? [{ clientIdentifier: "machine1", accessToken: "server-token", provides: "server" }] : []);
-    if (pathname === "/tv/api/v2/user") return json({ username: "jordan" });
+    if (pathname === "/tv/api/v2/resources") return json(plex.shared ? [{ clientIdentifier: "machine1", accessToken: "server-token", owned: plex.owned, provides: "server" }] : []);
+    if (pathname === "/tv/api/v2/user") return json({ username: "jordan", ...plex.user });
     if (pathname === "/identity") return json({ MediaContainer: { machineIdentifier: "machine1" } });
     if (req.headers["x-plex-token"] !== "server-token") return res.writeHead(401).end();
     if (pathname === "/library/sections") return json({ MediaContainer: { Directory: [{ key: "1", type: "movie", title: "Movies" }, { key: "2", type: "show", title: "TV Shows" }, { key: "3", type: "photo", title: "Photos" }] } });

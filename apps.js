@@ -224,7 +224,16 @@ function createPlex(baseUrl, plexTv = "https://plex.tv") {
         const pin = await call(`${plexTv}/api/v2/pins`, null, { method: "POST" });
         return { id: pin.id, code: pin.code };
       },
-      // { token, account } once the code was entered, null while waiting.
+      // Plex's own sign-in page, which comes back to returnTo (Sign in with Plex). It
+      // needs a "strong" code: a long one nobody types.
+      async startWeb(returnTo) {
+        const pin = await call(`${plexTv}/api/v2/pins?strong=true`, null, { method: "POST" });
+        const q = new URLSearchParams({ clientID: client, code: pin.code, forwardUrl: returnTo, "context[device][product]": "Frunk" });
+        return { id: pin.id, url: `https://app.plex.tv/auth#?${q}` };
+      },
+      // { token, account, who } once the code was entered, null while waiting. who: the
+      // Plex account itself, for signing in to Frunk (confirmed: Plex checked the email is
+      // theirs; owner: this server is theirs, not shared with them).
       async check(pinId) {
         const pin = await call(`${plexTv}/api/v2/pins/${encodeURIComponent(pinId)}`, null);
         if (!pin.authToken) return null;
@@ -233,7 +242,11 @@ function createPlex(baseUrl, plexTv = "https://plex.tv") {
         const server = resources.find((r) => r.clientIdentifier === machine);
         if (!server || !server.accessToken) throw new Error("That Plex account can't see this server. Ask the owner to share it with you.");
         const user = await call(`${plexTv}/api/v2/user`, pin.authToken);
-        return { token: server.accessToken, account: user.username || user.title || "your account" };
+        return {
+          token: server.accessToken,
+          account: user.username || user.title || "your account",
+          who: { id: String(user.id || ""), email: user.email || "", confirmed: user.confirmed === true, name: user.friendlyName || user.title || user.username || "", owner: server.owned === true },
+        };
       },
     },
     // Top level: what you were watching (group "Continue watching"), then each
