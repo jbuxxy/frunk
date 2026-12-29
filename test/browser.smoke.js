@@ -65,6 +65,22 @@ test("main screens work in a real browser", { skip }, async (t) => {
     assert.equal(await page.$$eval(".grid .tile", (tiles) => tiles.length), 9);
   });
 
+  await t.test("UI text is in Title Case", async () => {
+    const { cased, wrong } = await page.evaluate(() => {
+      const { titleCase } = window.frunk;
+      const texts = [
+        ...[...document.querySelectorAll("button, h2, h3, .field-label, .pill, p.hint")].filter((el) => !el.children.length).map((el) => el.textContent.trim()),
+        ...[...document.querySelectorAll("[aria-label]")].map((el) => el.getAttribute("aria-label")),
+      ];
+      return {
+        cased: ["sign in to join: a party of two", "couldn't email bob@example.com. the link is on", "turn it off and on", "iPhone at tv.example.com/x"].map(titleCase),
+        wrong: texts.filter((s) => titleCase(s) !== s),
+      };
+    });
+    assert.deepEqual(cased, ["Sign In to Join: A Party of Two", "Couldn't Email bob@example.com. The Link Is On", "Turn It Off and On", "iPhone at tv.example.com/x"]);
+    assert.deepEqual(wrong, []);
+  });
+
   await t.test("the owner's setup link creates the account", async () => {
     await page.goto(`${srv.base}/?invite=${srv.ownerToken}`);
     await page.waitForSelector("#signupDialog[open]");
@@ -100,10 +116,10 @@ test("main screens work in a real browser", { skip }, async (t) => {
     // (No email set up here, so the new link is copied: it's only ever shown when it's made.)
     await page.type("#inviteForm [name=email]", "friend@example.com");
     await page.click("#inviteForm button[type=submit]");
-    await page.waitForFunction(() => document.getElementById("toast").textContent === "Invite link copied");
+    await page.waitForFunction(() => document.getElementById("toast").textContent === "Invite Link Copied");
     await page.waitForFunction(() => [...document.querySelectorAll("#peopleDialog .person")].some((p) => p.textContent.includes("friend@example.com")));
     const toast = await page.$eval("#toast", (el) => ({ open: el.matches(":popover-open"), text: el.textContent }));
-    assert.deepEqual(toast, { open: true, text: "Invite link copied" });
+    assert.deepEqual(toast, { open: true, text: "Invite Link Copied" });
     // On screen, not just open: the toast's own color shows where it's drawn.
     // (Hit-testing can't tell: a modal makes everything outside it inert.)
     assert.equal(await pixelAt(page, "#toast", 8), "42,46,54");
@@ -137,7 +153,7 @@ test("main screens work in a real browser", { skip }, async (t) => {
     await page.goto(`${srv.base}/?pair=${code}`);
     await page.waitForSelector("#approveDialog[open]");
     await page.click("#approveOk");
-    await page.waitForFunction(() => document.getElementById("toast").textContent === "Your car is signed in.");
+    await page.waitForFunction(() => document.getElementById("toast").textContent === "Your Car Is Signed In.");
     await car.waitForSelector("#accountBtn:not([hidden])", { timeout: 10_000 });
     await carCtx.close();
   });
@@ -174,7 +190,7 @@ test("main screens work in a real browser", { skip }, async (t) => {
     const row = "#peopleList .person:nth-child(2)";
     assert.ok(await p.$eval(row, (el) => el.offsetHeight) <= 60, "one slim line");
     await p.click(`${row} .person-toggle`);
-    assert.deepEqual(await p.$$eval(`${row} .person-actions button`, (bs) => bs.filter((b) => b.offsetHeight).map((b) => b.textContent)), ["Reset password", "Block", "Remove"]);
+    assert.deepEqual(await p.$$eval(`${row} .person-actions button`, (bs) => bs.filter((b) => b.offsetHeight).map((b) => b.textContent)), ["Reset Password", "Block", "Remove"]);
     await ownerCtx.close();
   });
 

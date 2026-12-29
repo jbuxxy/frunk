@@ -50,7 +50,7 @@ window.frunkTalk = (() => {
       clearTimeout(mic.idle);
       return mic;
     }
-    if (!supported()) throw new Error("This browser can't use a microphone here.");
+    if (!supported()) throw new Error("This Browser Can't Use a Microphone Here.");
     const c = context();
     if (c.state === "suspended") await c.resume().catch(() => {});
     workletReady ||= c.audioWorklet.addModule(`/talk-worklet.js?v=${window.frunk ? window.frunk.assetV : ""}`).catch((err) => {
@@ -64,9 +64,9 @@ window.frunkTalk = (() => {
         workletReady,
       ]);
     } catch (err) {
-      if (err && err.name === "NotAllowedError") throw new Error("The microphone is blocked for Frunk. Allow it in the browser's site settings to talk.");
-      if (err && err.name === "NotFoundError") throw new Error("No microphone found on this device.");
-      throw new Error("Couldn't start the microphone.");
+      if (err && err.name === "NotAllowedError") throw new Error("The Microphone Is Blocked for Frunk. Allow It in the Browser's Site Settings to Talk.");
+      if (err && err.name === "NotFoundError") throw new Error("No Microphone Found on This Device.");
+      throw new Error("Couldn't Start the Microphone.");
     }
     const source = c.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(c, "frunk-talk");

@@ -61,7 +61,7 @@
     const go = () => viaFullscreen(`party=${encodeURIComponent(session.code)}`);
     // The car's mic is off in fullscreen: say so first to anyone who could talk.
     if (party && party.you.talk && party.talk !== "nobody") {
-      return ask("Go fullscreen?", "Tesla turns the microphone off in fullscreen, so Talk won't work there. You'll still hear everyone.", "Go fullscreen", go);
+      return ask("Go Fullscreen?", "Tesla Turns the Microphone Off in Fullscreen, So Talk Won't Work There. You'll Still Hear Everyone.", "Go Fullscreen", go);
     }
     go();
   };
@@ -73,7 +73,7 @@
     join.hidden = !me || !!session || (!mine && !others.length);
     if (!join.hidden) {
       const one = mine || (others.length === 1 && others[0]);
-      $("partyJoinText").textContent = mine ? "Your party · Rejoin" : one ? `${one.host.name} is hosting · Join` : `${others.length} parties · Join`;
+      $("partyJoinText").textContent = mine ? "Your Party · Rejoin" : one ? `${one.host.name} Is Hosting · Join` : `${others.length} Parties · Join`;
       $("partyJoinDot").style.background = (one && one.host.color) || "var(--green)";
     }
     // Shown even with nothing connected yet (it offers to connect an app), so it isn't
@@ -172,7 +172,7 @@
     const paint = () => renderChoices($("partySetupChoices"), values, (key, value) => {
       values = { ...values, [key]: value };
       paint();
-    }, copilotNote(values, () => hintEl("Pick co-pilots in Party Settings once they've joined. They need a Frunk account.")));
+    }, copilotNote(values, () => hintEl("Pick Co-Pilots in Party Settings Once They've Joined. They Need a Frunk Account.")));
     paint();
     $("partySetupStart").onclick = () => f.pressed($("partySetupStart"), async () => {
       store.lset("frunk-party-choices", values);
@@ -227,8 +227,8 @@
       else if (msg.type === "chat-history") showHistory(msg.messages);
       else if (msg.type === "chat") addMessage(msg.message);
       else if (msg.type === "react") floatReaction(msg);
-      else if (msg.type === "ended") finish(msg.by ? `${msg.by} ended the party.` : "The party has ended.");
-      else if (msg.type === "removed") finish(`${msg.by} removed you from the party.`);
+      else if (msg.type === "ended") finish(msg.by ? `${msg.by} Ended the Party.` : "The Party Has Ended.");
+      else if (msg.type === "removed") finish(`${msg.by} Removed You From the Party.`);
       else if (msg.type === "knock") knocked(msg.request);
       else if (msg.type === "knock-done") knockDone(msg.id);
       else if (msg.type === "talk") window.frunkTalk.play(msg.data);
@@ -240,23 +240,23 @@
       if (es !== events || es.readyState !== EventSource.CLOSED) return;
       const code = session && session.code;
       events = null;
-      if (code) join(code, { quiet: true }).then(() => { if (!session || !events) finish("The party has ended."); });
+      if (code) join(code, { quiet: true }).then(() => { if (!session || !events) finish("The Party Has Ended."); });
     };
   }
 
   // ---------- Waiting to be let in ----------
   let waitTimer = null;
   function waitFor(code, hostName) {
-    const name = hostName || "the host";
+    const name = hostName || "the Host";
     const text = $("partyWaitText");
     const again = $("partyWaitAgain");
     const settle = (message) => {
       clearTimeout(waitTimer);
-      text.textContent = message;
+      text.textContent = f.titleCase(message);
       again.hidden = false;
     };
-    $("partyWaitTitle").textContent = "Asking to join…";
-    text.textContent = `Waiting for ${name} to let you in. This screen updates by itself.`;
+    $("partyWaitTitle").textContent = "Asking to Join…";
+    text.textContent = `Waiting for ${name} to Let You In. This Screen Updates by Itself.`;
     again.hidden = true;
     again.onclick = () => join(code, { hostName });
     if (!$("partyWait").open) $("partyWait").showModal();
@@ -268,11 +268,11 @@
         $("partyWait").close();
         return join(code, { hostName });
       }
-      if (status === "denied") return settle(`${name} didn't let you in.`);
-      if (status === "expired") return settle(`${name} didn't answer.`);
+      if (status === "denied") return settle(`${name} Didn't Let You In.`);
+      if (status === "expired") return settle(`${name} Didn't Answer.`);
       again.hidden = true;
       clearTimeout(waitTimer);
-      text.textContent = status === "removed" ? `${name} removed you from this party.` : "That party has ended.";
+      text.textContent = f.titleCase(status === "removed" ? `${name} Removed You From This Party.` : "That Party Has Ended.");
     };
     clearTimeout(waitTimer);
     waitTimer = setTimeout(poll, 2000);
@@ -300,8 +300,8 @@
     const k = knocks[0];
     if (!k || $("partyKnock").open) return;
     $("partyKnockWho").replaceChildren(dot(k));
-    $("partyKnockTitle").textContent = `${k.name} wants to join`;
-    $("partyKnockNote").textContent = k.guest ? "They're joining as a guest, without a Frunk account." : "They have a Frunk account.";
+    $("partyKnockTitle").textContent = `${k.name} Wants to Join`;
+    $("partyKnockNote").textContent = k.guest ? "They're Joining as a Guest, Without a Frunk Account." : "They Have a Frunk Account.";
     const answer = (allow) => async () => {
       knocks = knocks.filter((x) => x !== k);
       $("partyKnock").close();
@@ -327,15 +327,15 @@
     $("partyGuestTitle").textContent = `Join ${info.host}'s Watch Party`;
     const closed = info.guests === "no";
     $("partyGuestNote").textContent = closed
-      ? "This party is only for people with a Frunk account. Sign in to join."
-      : info.guests === "ask" ? `Pick a name. ${info.host} will be asked to let you in.` : "Pick a name for the others to see.";
+      ? "This Party Is Only for People With a Frunk Account. Sign In to Join."
+      : info.guests === "ask" ? `Pick a Name. ${info.host} Will Be Asked to Let You In.` : "Pick a Name for the Others to See.";
     $("partyGuestName").hidden = closed;
     $("partyGuestJoin").hidden = closed;
     form.name.value = store.lget("frunk-guest-name") || "";
     $("partyGuestSignIn").onclick = () => {
       $("partyGuest").close();
       store.set("frunk-party-pending", info.code);
-      f.openSignIn("", "Sign in to join the Watch Party.");
+      f.openSignIn("", "Sign In to Join the Watch Party.");
     };
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -411,12 +411,12 @@
   $("partyExpand").onclick = () => show(true);
 
   const NOTES = {
-    joined: (by) => `${by} joined`,
-    left: (by) => `${by} left`,
-    play: (by) => `${by} pressed play`,
-    pause: (by) => `${by} paused`,
-    seek: (by) => `${by} skipped`,
-    load: (by) => `${by} started ${party.state.media ? party.state.media.title : "something"}`,
+    joined: (by) => `${by} Joined`,
+    left: (by) => `${by} Left`,
+    play: (by) => `${by} Pressed Play`,
+    pause: (by) => `${by} Paused`,
+    seek: (by) => `${by} Skipped`,
+    load: (by) => `${by} Started ${party.state.media ? party.state.media.title : "Something"}`,
   };
 
   function update(snapshot, event) {
@@ -449,23 +449,23 @@
     $("partyCode").textContent = party.code;
     $("partyPeople").replaceChildren(...party.people.map((p) => {
       const el = dot(p);
-      el.title = p.name + (p.host ? " (host)" : p.copilot && usesCopilots(party) ? " (Co-Pilot)" : "");
+      el.title = p.name + (p.host ? " (Host)" : p.copilot && usesCopilots(party) ? " (Co-Pilot)" : "");
       el.classList.toggle("host", p.host);
       return el;
     }));
-    $("partyLeave").textContent = you.host ? "End party" : "Leave";
+    $("partyLeave").textContent = you.host ? "End Party" : "Leave";
     $("partySettingsBtn").hidden = !you.host;
     $("partyChoose").hidden = !you.choose || !state.media;
     $("partyEmpty").hidden = !!state.media;
-    $("partyEmptyText").textContent = you.choose ? "Pick something for everyone to watch." : `${h.name} is choosing what to play…`;
+    $("partyEmptyText").textContent = you.choose ? "Pick Something for Everyone to Watch." : `${h.name} Is Choosing What to Play…`;
     $("partyEmptyChoose").hidden = !you.choose;
     $("partyAway").hidden = !h.away || you.host;
-    $("partyAway").textContent = `${h.name} stepped away. ${you.control ? "You can pause and play until they're back." : ""}`;
+    $("partyAway").textContent = `${h.name} Stepped Away. ${you.control ? "You Can Pause and Play Until They're Back." : ""}`;
     for (const id of ["partyPlay", "partyBack", "partyFwd", "partySeek"]) $(id).disabled = !you.control || !state.media;
     $("partyPlay").classList.toggle("playing", state.playing);
     $("partyPlay").setAttribute("aria-label", state.playing ? "Pause" : "Play");
-    $("partyWho").textContent = you.control ? "" : `${h.name} controls playback`;
-    $("partyMiniTitle").textContent = state.media ? state.media.title : `${h.name}'s party`;
+    $("partyWho").textContent = you.control ? "" : `${h.name} Controls Playback`;
+    $("partyMiniTitle").textContent = state.media ? state.media.title : `${h.name}'s Party`;
     renderTalk();
     if ($("partySettings").open) renderSettings(); // people come and go while it's open
   }
@@ -522,11 +522,11 @@
   const micOffHere = () => f.isTesla && f.inFullscreen;
   function talkBlocked() {
     if (!party.you.talk) {
-      if (party.talk === "accounts") return "Talking in this party needs a Frunk account.";
-      return "The host hasn't let you talk in this party.";
+      if (party.talk === "accounts") return "Talking in This Party Needs a Frunk Account.";
+      return "The Host Hasn't Let You Talk in This Party.";
     }
-    if (micOffHere()) return "Tesla turns the microphone off in fullscreen. You'll still hear everyone. Exit fullscreen to talk.";
-    if (!talk.supported()) return "This browser can't use a microphone here.";
+    if (micOffHere()) return "Tesla Turns the Microphone Off in Fullscreen. You'll Still Hear Everyone. Exit Fullscreen to Talk.";
+    if (!talk.supported()) return "This Browser Can't Use a Microphone Here.";
     return null;
   }
   function renderTalk() {
@@ -537,10 +537,10 @@
     talkBtn.classList.toggle("live", talkLive);
     talkBtn.classList.toggle("off", !!talkBlocked());
     talkBtn.classList.toggle("busy", other);
-    $("partyTalkText").textContent = talkLive ? "Talking" : party.you.talk && micOffHere() ? "Mic off" : "Talk";
+    $("partyTalkText").textContent = talkLive ? "Talking" : party.you.talk && micOffHere() ? "Mic Off" : "Talk";
     const banner = $("partyTalking");
     banner.hidden = !t;
-    if (t) banner.replaceChildren(dot(t), other ? `${t.name} is talking` : "You're talking");
+    if (t) banner.replaceChildren(dot(t), other ? `${t.name} Is Talking` : "You're Talking");
     duck(other);
   }
   // The movie at a quarter volume while someone else talks; back up once their
@@ -565,7 +565,7 @@
     const blocked = talkBlocked();
     if (blocked) return f.toast(blocked, 6000);
     const t = party.talking;
-    if (t && t.member !== session.member) return f.toast(`${t.name} is talking`, 2500);
+    if (t && t.member !== session.member) return f.toast(`${t.name} Is Talking`, 2500);
     talkHeld = true;
     talkBtn.classList.add("opening");
     const s = session;
@@ -646,7 +646,7 @@
       talkHeld = false;
       talkQueue = [];
       talk.stop();
-      f.toast("That's the limit for one go. Press Talk again to keep talking.", 4000);
+      f.toast("That's the Limit for One Go. Press Talk Again to Keep Talking.", 4000);
     }
     renderTalk();
   }
@@ -686,7 +686,7 @@
 
   $("partyLeave").onclick = () => {
     if (!party.you.host) return leave();
-    ask("End the party?", "Everyone's playback stops.", "End party", async () => {
+    ask("End the Party?", "Everyone's Playback Stops.", "End Party", async () => {
       const s = session;
       finish();
       await f.api(`/api/party/${s.code}/end`, { method: "POST", body: "{}" }).catch(() => {});
@@ -713,7 +713,7 @@
       script.onload = resolve;
       script.onerror = () => {
         hlsReady = null;
-        reject(new Error("Couldn't load the video player. Try again."));
+        reject(new Error("Couldn't Load the Video Player. Try Again."));
       };
       document.head.append(script);
     });
@@ -748,7 +748,7 @@
         return f.toast(err.message, 5000);
       }
       if (loadedSrc !== src) return;
-      if (!window.Hls.isSupported()) return f.toast("This browser can't play this video.", 5000);
+      if (!window.Hls.isSupported()) return f.toast("This Browser Can't Play This Video.", 5000);
       hls = new window.Hls({ enableWorker: false });
       // A dropped connection or a hiccup decoding: try to carry on, a few
       // times, before saying it couldn't play.
@@ -758,7 +758,7 @@
         if (!d.fatal || player !== hls) return;
         if (retries++ < 3 && d.type === window.Hls.ErrorTypes.NETWORK_ERROR) return player.startLoad();
         if (retries <= 3 && d.type === window.Hls.ErrorTypes.MEDIA_ERROR) return player.recoverMediaError();
-        f.toast(`Couldn't play this (${d.details}). Try choosing it again.`, 6000);
+        f.toast(`Couldn't Play This (${d.details}). Try Choosing It Again.`, 6000);
       });
       player.on(window.Hls.Events.FRAG_LOADED, () => (retries = 0));
       hls.loadSource(src);
@@ -768,7 +768,7 @@
     }
   }
   video.addEventListener("error", () => {
-    if (loadedSrc && !hls) f.toast("Couldn't play this. Try choosing it again.", 6000);
+    if (loadedSrc && !hls) f.toast("Couldn't Play This. Try Choosing It Again.", 6000);
   });
 
   // Twice a second: match the party's clock.
@@ -881,7 +881,7 @@
     const when = document.createElement("time");
     when.textContent = timeFmt.format(new Date(m.at));
     head.append(dot(m), m.name);
-    if (m.guest) head.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "guest" }));
+    if (m.guest) head.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "Guest" }));
     head.append(when);
     el.append(head, richText(document.createElement("p"), m.text));
     return el;
@@ -951,7 +951,7 @@
   }
   function showMute() {
     $("partyMute").classList.toggle("off", muted);
-    $("partyMute").setAttribute("aria-label", muted ? "Turn chat sound on" : "Turn chat sound off");
+    $("partyMute").setAttribute("aria-label", muted ? "Turn Chat Sound On" : "Turn Chat Sound Off");
   }
   $("partyMute").onclick = () => {
     muted = !muted;
@@ -1085,7 +1085,7 @@
     } catch (err) {
       return f.toast(err.message, 4000);
     }
-    if (!pickSources.length) return f.toast("Nothing to play from yet.");
+    if (!pickSources.length) return f.toast("Nothing to Play From Yet.");
     pickSource = pickSources.find((x) => x.id === only) || (pickSource && pickSources.find((x) => x.id === pickSource.id)) || pickSources[0];
     $("partyPickForm").q.value = "";
     pickPath = [];
@@ -1232,7 +1232,7 @@
     }
     if (seq !== pickSeq) return;
     if (!items.length) {
-      box.replaceChildren(el("p", "hint", q ? `Nothing matches “${q}”.` : "Nothing here yet."));
+      box.replaceChildren(el("p", "hint", q ? `Nothing Matches “${q}”.` : "Nothing Here Yet."));
       return;
     }
     // A show with just one season: straight to its episodes (Back skips it too).
@@ -1289,14 +1289,14 @@
     code.textContent = r.code;
     const how = document.createElement("p");
     how.className = "hint";
-    how.append("On your phone or computer, go to ", Object.assign(document.createElement("b"), { textContent: app.linkAt }), " and enter this code. This screen updates by itself.");
+    how.append("On Your Phone or Computer, Go to ", Object.assign(document.createElement("b"), { textContent: app.linkAt }), " and Enter This Code. This Screen Updates by Itself.");
     button.replaceWith(code, how);
     const poll = async () => {
       if (!$("appsDialog").open) return;
       const s = await f.api(`/api/apps/${app.id}/link`).catch(() => ({ status: "waiting" }));
       if (s.status === "waiting") return (linkTimer = setTimeout(poll, 2000));
-      if (s.status === "connected") f.toast(`${app.name} connected`);
-      else f.toast(s.error || "That code expired. Try again.", 5000);
+      if (s.status === "connected") f.toast(`${app.name} Connected`);
+      else f.toast(s.error || "That Code Expired. Try Again.", 5000);
       appsChanged();
     };
     clearTimeout(linkTimer);
@@ -1324,7 +1324,7 @@
         });
         box.append(off);
       } else if (app.connect === "link") {
-        note.textContent = `Sign in with your ${app.name} account. You'll get a code to enter on ${app.name}'s site.`;
+        note.textContent = `Sign In With Your ${app.name} Account. You'll Get a Code to Enter on ${app.name}'s Site.`;
         const go = document.createElement("button");
         go.type = "button";
         go.className = "pill accent";
@@ -1332,12 +1332,12 @@
         go.onclick = () => f.pressed(go, () => startLink(app, box, go));
         box.append(go);
       } else {
-        note.textContent = app.help || "Paste your key from the app.";
+        note.textContent = app.help || "Paste Your Key From the App.";
         const row = document.createElement("div");
         row.className = "invite-row";
         const input = document.createElement("input");
         input.type = "password";
-        input.placeholder = "API key";
+        input.placeholder = "API Key";
         input.autocomplete = "off";
         input.spellcheck = false;
         const go = document.createElement("button");
@@ -1346,7 +1346,7 @@
         go.textContent = "Connect";
         go.onclick = () => f.pressed(go, async () => {
           await f.api(`/api/apps/${app.id}`, { method: "PUT", body: JSON.stringify({ token: input.value }) });
-          f.toast(`${app.name} connected`);
+          f.toast(`${app.name} Connected`);
           await appsChanged();
         });
         row.append(input, go);
@@ -1380,19 +1380,19 @@
       const name = document.createElement("span");
       name.className = "party-person-name";
       name.append(dot(p), p.name);
-      if (p.guest) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "guest" }));
+      if (p.guest) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "Guest" }));
       else if (usesCopilots(party) && p.copilot) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "Co-Pilot" }));
       row.append(name);
       const out = document.createElement("button");
       out.type = "button";
       out.className = "pill small danger";
       out.textContent = "Remove";
-      out.onclick = () => ask(`Remove ${p.name}?`, "They leave the party and can't come back to it.", "Remove", async () => {
+      out.onclick = () => ask(`Remove ${p.name}?`, "They Leave the Party and Can't Come Back to It.", "Remove", async () => {
         await f.api(`/api/party/${session.code}/remove`, { method: "POST", body: JSON.stringify({ member: session.member, person: p.id }) }).catch((err) => f.toast(err.message, 4000));
       });
       row.append(out);
       return row;
-    }) : [Object.assign(document.createElement("p"), { className: "hint", textContent: "Nobody else has joined yet." })]));
+    }) : [Object.assign(document.createElement("p"), { className: "hint", textContent: "Nobody Else Has Joined Yet." })]));
   }
   // Everyone here as a big toggle; guests shown but greyed (co-pilots need an account).
   function copilotPicker() {
@@ -1401,11 +1401,11 @@
     const box = document.createElement("div");
     box.className = "send-people copilot-pick";
     if (!eligible.length) {
-      box.append(hintEl("Co-pilots are picked from people here with a Frunk account. Nobody like that has joined yet."));
+      box.append(hintEl("Co-Pilots Are Picked From People Here With a Frunk Account. Nobody Like That Has Joined Yet."));
     }
     for (const p of others) {
       box.append(f.personToggle({
-        name: [dot(p), p.name], hint: p.guest ? "Guest · needs a Frunk account" : "", pressed: !!p.copilot, disabled: p.guest,
+        name: [dot(p), p.name], hint: p.guest ? "Guest · Needs a Frunk Account" : "", pressed: !!p.copilot, disabled: p.guest,
         onClick: () => saveSettings({ copilots: eligible.filter((g) => (g === p ? !g.copilot : g.copilot)).map((g) => g.id) }),
       }));
     }
@@ -1428,10 +1428,10 @@
     const link = `${location.origin}/?party=${party.code}`;
     $("partyInviteCode").textContent = party.code;
     $("partyInviteHost").textContent = `${location.host}/join`;
-    $("partyShare").textContent = navigator.share ? "Share link" : "Copy link";
+    $("partyShare").textContent = navigator.share ? "Share Link" : "Copy Link";
     $("partyShare").onclick = () => (navigator.share
-      ? navigator.share({ title: "Join my Watch Party", url: link }).catch(() => {})
-      : f.copyText(link, "Party link copied", "Copy this party link:"));
+      ? navigator.share({ title: "Join My Watch Party", url: link }).catch(() => {})
+      : f.copyText(link, "Party Link Copied", "Copy This Party Link:"));
     $("partyInvite").showModal();
     try {
       await f.loadQr();
@@ -1454,9 +1454,9 @@
 
   // ---------- A small confirm sheet ----------
   function ask(title, text, okLabel, onOk) {
-    $("partyConfirmTitle").textContent = title;
-    $("partyConfirmText").textContent = text;
-    $("partyConfirmOk").textContent = okLabel;
+    $("partyConfirmTitle").textContent = f.titleCase(title);
+    $("partyConfirmText").textContent = f.titleCase(text);
+    $("partyConfirmOk").textContent = f.titleCase(okLabel);
     $("partyConfirmOk").onclick = () => {
       $("partyConfirm").close();
       onOk();
@@ -1480,11 +1480,11 @@
       const source = sourceFor(site);
       if (source) {
         if (party.you.choose) openPicker(source.id);
-        else f.toast(`${party.host.name} is choosing what to play`);
+        else f.toast(`${party.host.name} Is Choosing What to Play`);
         return true;
       }
-      const note = party.you.host ? "Everyone else keeps watching. Come back any time from the Rejoin button." : "You can rejoin from the top bar.";
-      ask(`${site.name} can't be watched in the party`, `Leave the party to open it? ${note}`, "Leave party", async () => {
+      const note = party.you.host ? "Everyone Else Keeps Watching. Come Back Any Time From the Rejoin Button." : "You Can Rejoin From the Top Bar.";
+      ask(`${site.name} Can't Be Watched in the Party`, `Leave the Party to Open It? ${note}`, "Leave Party", async () => {
         await leave();
         f.launch(site);
       });

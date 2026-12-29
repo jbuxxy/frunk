@@ -67,9 +67,31 @@
   // Pair codes: 6 letters/digits, shown as "ABC DEF".
   const cleanCode = (code) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const fmtCode = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
+  // Title Case for everything a person reads. Toasts, pop-ups and errors (the server's
+  // too) all pass through here, so nothing slips by. Small words stay small unless they
+  // start or end a sentence, or follow a colon or "·"; words that already have capitals
+  // are kept, and so are addresses. ("Sign in" is a verb: Sign In.)
+  const SMALL_WORDS = new Set("a an and as at but by for in nor of on or per the to via vs".split(" "));
+  const CAPS = { pc: "PC", tv: "TV", ok: "OK", id: "ID", url: "URL", qr: "QR", api: "API", fsp: "FSP", gog: "GOG", wifi: "Wi-Fi" };
+  function titleCase(text) {
+    let start = true, before = "";
+    return String(text).split(/(\s+)/).map((word, i, all) => {
+      if (!word.trim()) return word;
+      const [, lead, core, tail] = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su.exec(word);
+      const first = start || /·/.test(lead) || /[.!?]/.test(tail) || i === all.length - 1;
+      start = core ? /[:.!?]/.test(tail) || /·/.test(tail) : start || /[·:]/.test(word);
+      const verb = /^sign(s|ed|ing)?$/i.test(before) && core === "in";
+      before = tail ? "" : core;
+      if (!core || /[@/]|\w\.\w/.test(core) || core !== core.toLowerCase()) return word;
+      if (CAPS[core]) return lead + CAPS[core] + tail;
+      if (!first && !verb && SMALL_WORDS.has(core)) return word;
+      return lead + core.replace(/(^|-)(\p{L})/gu, (_, dash, c) => dash + c.toUpperCase()) + tail;
+    }).join("");
+  }
+
   function toast(msg, ms = 2600) {
     const t = $("toast");
-    t.textContent = msg;
+    t.textContent = titleCase(msg);
     // Re-show so it stacks above a modal opened since the last toast.
     if (t.matches(":popover-open")) t.hidePopover();
     t.showPopover();
@@ -124,7 +146,7 @@
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { status: res.status });
+      throw Object.assign(new Error(titleCase(body.error || `HTTP ${res.status}`)), { status: res.status });
     }
     return body;
   }
@@ -340,7 +362,7 @@
       if (partyState === "locked") tile.classList.add("locked");
       if (partyState === "party") {
         tile.classList.add("party-app");
-        tile.insertAdjacentHTML("beforeend", '<span class="party-badge" aria-label="Plays in the party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>');
+        tile.insertAdjacentHTML("beforeend", '<span class="party-badge" aria-label="Plays in the Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>');
       }
       grid.append(tile);
     }
@@ -450,7 +472,7 @@
   let fsSite = null;
   function openFullscreenPrompt(site) {
     fsSite = site;
-    $("fsPromptJust").textContent = `Just open ${site.name}`;
+    $("fsPromptJust").textContent = `Just Open ${site.name}`;
     fsPrompt.showModal();
   }
   $("fsPromptGo").onclick = () => location.assign(fullscreenUrl(fsSite.id));
@@ -669,7 +691,7 @@
   $("tileMenuPlexAsk").onclick = () => {
     try { localStorage.removeItem("frunk-plex-choice"); } catch {}
     tileMenu.close();
-    toast("Plex will ask about FSP again");
+    toast("Plex Will Ask About FSP Again");
   };
   $("tileMenuEdit").onclick = () => {
     tileMenu.close();
@@ -686,7 +708,7 @@
   $("tileMenuRemove").onclick = async () => {
     const site = sites.find((s) => s.id === menuId);
     tileMenu.close();
-    if (!site || !confirm(`Remove ${site.name} from your page?`)) return;
+    if (!site || !confirm(`Remove ${site.name} From Your Page?`)) return;
     await save(sites.filter((s) => s.id !== menuId));
   };
 
@@ -707,8 +729,8 @@
     }
     editing = on;
     $("editBannerText").textContent = editTarget === "default"
-      ? "Editing the public default page · tap a tile to edit · drag to reorder"
-      : "Tap a tile to edit · drag to reorder";
+      ? "Editing the Public Default Page · Tap a Tile to Edit · Drag to Reorder"
+      : "Tap a Tile to Edit · Drag to Reorder";
     $("editBanner").classList.toggle("public", editTarget === "default");
     render();
   }
@@ -719,7 +741,7 @@
       const q = fresh ? `?fresh=${encodeURIComponent(fresh)}` : "";
       sites = await api(`${editTarget === "default" ? "/api/default" : "/api/sites"}${q}`, { method: "PUT", body: JSON.stringify(next) });
     } catch (err) {
-      toast(`Couldn't save: ${err.message}`);
+      toast(`Couldn't Save: ${err.message}`);
       if (err.status === 401) location.reload();
     }
     render();
@@ -754,7 +776,7 @@
       b.type = "button";
       b.className = "swatch" + (color === selected ? " on" : "");
       b.style.background = color || auto.bg;
-      b.setAttribute("aria-label", color ? `Color ${color}` : "Automatic color");
+      b.setAttribute("aria-label", color ? `Color ${color}` : "Automatic Color");
       if (!color) {
         b.textContent = "Auto";
         b.classList.add("auto");
@@ -770,7 +792,7 @@
     const custom = !!selected && !PALETTE.includes(selected);
     const wheel = document.createElement("label");
     wheel.className = "swatch wheel" + (custom ? " on" : "");
-    wheel.setAttribute("aria-label", "Pick any color");
+    wheel.setAttribute("aria-label", "Pick Any Color");
     if (custom) wheel.style.setProperty("--picked", selected);
     const input = document.createElement("input");
     input.type = "color";
@@ -790,7 +812,7 @@
   // welcome: the one-time "pick your color" after a new account's first sign-in.
   function openAvatarPicker(welcome = false) {
     avatarPicked = avatarColor();
-    $("avatarTitle").textContent = welcome ? "Pick your color" : "Your color";
+    $("avatarTitle").textContent = welcome ? "Pick Your Color" : "Your Color";
     $("avatarIntro").hidden = !welcome;
     $("avatarCancel").textContent = welcome ? "Skip" : "Cancel";
     $("avatarCancel").onclick = welcome ? () => saveAvatar(AVATAR_DEFAULT) : () => avatarDialog.close();
@@ -809,7 +831,7 @@
       renderAccount();
       paintAvatar($("accountAvatar"), avatarColor(), undefined, me.user.picture);
     } catch (err) {
-      toast(`Couldn't save: ${err.message}`);
+      toast(`Couldn't Save: ${err.message}`);
     }
   }
   $("avatarSave").onclick = () => saveAvatar(avatarPicked);
@@ -946,7 +968,7 @@
       s.src = "https://accounts.google.com/gsi/client";
       s.async = true;
       s.onload = resolve;
-      s.onerror = () => { gisLoading = null; reject(new Error("Google script blocked")); };
+      s.onerror = () => { gisLoading = null; reject(new Error("Google Script Blocked")); };
       document.head.append(s);
     });
     return gisLoading;
@@ -1027,8 +1049,8 @@
     try {
       const r = await api("/api/forgot", { method: "POST", body: JSON.stringify({ email }) });
       $("forgotSaid").textContent = r.noEmail
-        ? "Email isn't set up on this Frunk. Ask the person who invited you to send a new password link."
-        : `If ${email} has a password for Frunk, a link to choose a new one is on its way. Check your email (and spam).`;
+        ? "Email Isn't Set Up on This Frunk. Ask the Person Who Invited You to Send a New Password Link."
+        : `If ${email} Has a Password for Frunk, a Link to Choose a New One Is on Its Way. Check Your Email (and Spam).`;
     } catch (err) {
       $("forgotSaid").textContent = err.message;
     }
@@ -1042,14 +1064,14 @@
     $("peopleBtn").hidden = !me.user.admin;
     $("accessBtn").hidden = !me.user.admin;
     $("passwordBtn").hidden = !me.user.password;
-    $("appVersion").textContent = me.version ? `Version ${me.version}${me.build ? ` · build ${me.build}` : ""}` : "";
+    $("appVersion").textContent = me.version ? `Version ${me.version}${me.build ? ` · Build ${me.build}` : ""}` : "";
     paintAvatar($("accountAvatar"), avatarColor(), undefined, me.user.picture);
     accountDialog.showModal();
   };
   $("accountAvatar").onclick = () => openAvatarPicker();
   // Your name shows in the account menu and as "<name> via Frunk" on invite emails.
   $("renameBtn").onclick = async () => {
-    const name = prompt("Your name (shown on invites you send):", me.user.name);
+    const name = prompt("Your Name (Shown on Invites You Send):", me.user.name);
     if (name === null || !name.trim()) return;
     try {
       me.user = await api("/api/me", { method: "PUT", body: JSON.stringify({ name }) });
@@ -1061,13 +1083,13 @@
   };
   // Where they're signed in: each browser, phone and car, what it is, how and when it
   // signed in, when it was last used and from what network. Sign one out, or all others.
-  const HOW = { google: "with Google", plex: "with Plex", password: "with a password", invite: "from an invite link", phone: "with a phone" };
+  const HOW = { google: "With Google", plex: "With Plex", password: "With a Password", invite: "From an Invite Link", phone: "With a Phone" };
   const KIND = { car: "🚗", phone: "📱", tablet: "📱", computer: "💻" };
   async function loadDevices() {
     const list = $("devicesList");
     const ago = (t) => {
       const m = Math.round((Date.now() - t) / 60_000);
-      return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+      return m < 2 ? "Just Now" : m < 60 ? `${m} Min Ago` : m < 48 * 60 ? `${Math.round(m / 60)} Hr Ago` : `${Math.round(m / 1440)} Days Ago`;
     };
     const day = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
     const line = (...parts) => parts.filter(Boolean).join(" · ");
@@ -1081,15 +1103,15 @@
         const icon = Object.assign(document.createElement("span"), { className: "device-icon", textContent: d ? KIND[d.kind] || "💻" : "💻" });
         const text = document.createElement("div");
         text.className = "device-text";
-        text.append(Object.assign(document.createElement("b"), { textContent: d ? line(d.name, d.browser) : "A browser" }));
+        text.append(Object.assign(document.createElement("b"), { textContent: d ? titleCase(line(d.name, d.browser)) : "A Browser" }));
         for (const t of [
-          line(s.current && "This one", d?.os),
-          s.created && `Signed in ${s.how ? `${HOW[s.how]} ` : ""}${day(s.created)}`,
-          line(!s.current && s.seen && `last used ${ago(s.seen)}`, s.ip && (!s.current && here?.ip === s.ip ? "same network as this one" : `from ${s.ip}`)),
+          line(s.current && "This One", d?.os),
+          s.created && `Signed In ${s.how ? `${HOW[s.how]} ` : ""}${day(s.created)}`,
+          line(!s.current && s.seen && `Last Used ${ago(s.seen)}`, s.ip && (!s.current && here?.ip === s.ip ? "Same Network as This One" : `From ${s.ip}`)),
         ]) if (t) text.append(Object.assign(document.createElement("span"), { className: "hint", textContent: t }));
         row.append(icon, text);
         if (!s.current) {
-          const b = Object.assign(document.createElement("button"), { type: "button", className: "pill", textContent: "Sign out" });
+          const b = Object.assign(document.createElement("button"), { type: "button", className: "pill", textContent: "Sign Out" });
           b.onclick = async () => { b.disabled = true; await api(`/api/me/sessions/${s.id}`, { method: "DELETE" }).catch((e) => toast(e.message)); loadDevices(); };
           row.append(b);
         }
@@ -1102,7 +1124,7 @@
   }
   $("devicesBtn").onclick = () => { accountDialog.close(); $("devicesList").textContent = "Loading…"; $("devicesDialog").showModal(); loadDevices(); };
   $("devicesOthersBtn").onclick = async () => {
-    if (!confirm("Sign out every other browser, phone and car?")) return;
+    if (!confirm("Sign Out Every Other Browser, Phone and Car?")) return;
     await api("/api/me/sessions", { method: "DELETE" }).catch((e) => toast(e.message));
     loadDevices();
   };
@@ -1120,11 +1142,11 @@
   $("passwordForm").onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
-    if (f.password.value !== f.again.value) return ($("passwordError").textContent = "Those passwords don't match.");
+    if (f.password.value !== f.again.value) return ($("passwordError").textContent = "Those Passwords Don't Match.");
     try {
       await api("/api/me/password", { method: "PUT", body: JSON.stringify({ current: f.current.value, password: f.password.value }) });
       $("passwordDialog").close();
-      toast("Password saved. Your other devices are signed out.");
+      toast("Password Saved. Your Other Devices Are Signed Out.");
     } catch (err) {
       $("passwordError").textContent = err.message;
     }
@@ -1161,17 +1183,17 @@
     }
     signupForm.reset();
     $("signupError").textContent = "";
-    $("signupTitle").textContent = info.existing ? "Set a new password" : "Join Frunk";
+    $("signupTitle").textContent = info.existing ? "Set a New Password" : "Join Frunk";
     $("signupIntro").textContent = info.existing
-      ? `Choose a new password for ${info.email}.`
-      : `You've been invited as ${info.email}. Pick a password, or sign in with Google using that address.`;
+      ? `Choose a New Password for ${info.email}.`
+      : `You've Been Invited as ${info.email}. Pick a Password, or Sign In With Google Using That Address.`;
     $("signupNameRow").hidden = info.existing;
     $("signupColorRow").hidden = info.existing;
     Object.assign(signup, { token, email: info.email, color: AVATAR_DEFAULT });
     renderColorSwatches($("signupSwatches"), signup.color, (c) => { signup.color = c; paintSignup(); });
     paintSignup();
     $("signupGoogle").hidden = !me.google || info.existing;
-    $("signupSubmit").textContent = info.existing ? "Save password" : "Create account";
+    $("signupSubmit").textContent = info.existing ? "Save Password" : "Create Account";
     signupDialog.showModal();
   }
   signupForm.name.oninput = paintSignup;
@@ -1207,7 +1229,7 @@
       script.onload = resolve;
       script.onerror = () => {
         qrReady = null;
-        reject(new Error("Couldn't load the QR code. Try again."));
+        reject(new Error("Couldn't Load the QR Code. Try Again."));
       };
       document.head.append(script);
     });
@@ -1251,7 +1273,7 @@
       if (!signInDialog.open) return;
       if (r.status === "approved") return location.replace("/");
       if (r.status === "denied") {
-        toast("Sign-in was cancelled on the phone.", 4000);
+        toast("Sign-In Was Cancelled on the Phone.", 4000);
         return showPairCode();
       }
       if (r.status === "expired") {
@@ -1282,7 +1304,7 @@
     try {
       await api(`/api/pair/${action}`, { method: "POST", body: JSON.stringify({ code: approveCode }) });
       approveDialog.close();
-      toast(action === "approve" ? "Your car is signed in." : "Cancelled.", 4000);
+      toast(action === "approve" ? "Your Car Is Signed In." : "Cancelled.", 4000);
     } catch (err) {
       $("approveError").textContent = err.message;
     }
@@ -1308,14 +1330,14 @@
 
   // Emailed if the server could send it; otherwise copy the link to share by hand.
   function deliverInvite(inv) {
-    if (inv.emailed) toast(`Invite emailed to ${inv.email}`, 4000);
+    if (inv.emailed) toast(`Invite Emailed to ${inv.email}`, 4000);
     else {
       copyLink(inv.link);
-      if (inv.emailError) toast(`Couldn't email it (${inv.emailError}). Link copied instead.`, 6000);
+      if (inv.emailError) toast(`Couldn't Email It (${inv.emailError}). Link Copied Instead.`, 6000);
     }
   }
 
-  const copyLink = (link) => copyText(link, "Invite link copied", "Copy this invite link:");
+  const copyLink = (link) => copyText(link, "Invite Link Copied", "Copy This Invite Link:");
 
   // Frunk's own address, for anyone already invited (one for everyone, not per invite).
   const appUrl = () => `${location.origin}/`;
@@ -1323,9 +1345,9 @@
     if (navigator.share) {
       try { await navigator.share({ title: "Frunk", url: appUrl() }); return; } catch (err) { if (err.name === "AbortError") return; }
     }
-    copyText(appUrl(), "Link copied", "Copy Frunk's address:");
+    copyText(appUrl(), "Link Copied", "Copy Frunk's Address:");
   };
-  $("copyApp").onclick = () => copyText(appUrl(), "Link copied", "Copy Frunk's address:");
+  $("copyApp").onclick = () => copyText(appUrl(), "Link Copied", "Copy Frunk's Address:");
 
   // Copies text and toasts okMsg; true if it reached the clipboard. Without
   // clipboard access, shows it in a prompt to copy by hand.
@@ -1363,17 +1385,17 @@
       t.textContent = a.name;
       const st = document.createElement("div");
       st.className = "hint";
-      st.textContent = `${a.origin} · ${a.people} ${a.people === 1 ? "person" : "people"}${a.used ? ` · last used ${fmtDate(a.used)}` : ""}`;
+      st.textContent = `${a.origin} · ${a.people} ${a.people === 1 ? "Person" : "People"}${a.used ? ` · Last Used ${fmtDate(a.used)}` : ""}`;
       text.append(t, st);
       const acts = document.createElement("div");
       acts.className = "person-actions";
       const btn = (label, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = `pill small ${cls}`; b.textContent = label; b.onclick = () => pressed(b, fn); acts.append(b); };
-      btn("New key", "", async () => {
-        if (!confirm(`Make a new key for ${a.name}? The old one stops working, so ${a.name} needs the new one.`)) return;
+      btn("New Key", "", async () => {
+        if (!confirm(`Make a New Key for ${a.name}? The Old One Stops Working, So ${a.name} Needs the New One.`)) return;
         showAccessKey(await api(`/api/admin/access/${a.id}/rekey`, { method: "POST", body: "{}" }));
       });
       btn("Remove", "danger", async () => {
-        if (!confirm(`Disconnect ${a.name}? People it already let in keep their accounts there.`)) return;
+        if (!confirm(`Disconnect ${a.name}? People It Already Let In Keep Their Accounts There.`)) return;
         await api(`/api/admin/access/${a.id}`, { method: "DELETE" });
         renderAccess();
       });
@@ -1387,7 +1409,7 @@
     showAccessKey(r);
     renderAccess();
   });
-  $("accessKeyCopy").onclick = () => { navigator.clipboard?.writeText($("accessKeyValue").value).then(() => toast("Key copied."), () => {}); };
+  $("accessKeyCopy").onclick = () => { navigator.clipboard?.writeText($("accessKeyValue").value).then(() => toast("Key Copied."), () => {}); };
 
   // App access (Frunk Access), admin only: its own sheet from the account menu.
   $("accessBtn").onclick = () => {
@@ -1460,13 +1482,13 @@
       list.append(r);
     };
     $("inviteHint").textContent = data.email
-      ? "We'll email them a link to join. They can also just sign in with Google using that email."
-      : "Email isn't set up, so the invite link is copied for you to send. They can also sign in with Google using that email.";
+      ? "We'll Email Them a Link to Join. They Can Also Just Sign In With Google Using That Email."
+      : "Email Isn't Set Up, So the Invite Link Is Copied for You to Send. They Can Also Sign In With Google Using That Email.";
     for (const u of data.users) {
-      const how = [u.google && "Google", u.plex && "Plex", u.password && "password"].filter(Boolean).join(" + ") || "not signed in yet";
+      const how = [u.google && "Google", u.plex && "Plex", u.password && "Password"].filter(Boolean).join(" + ") || "Not Signed In Yet";
       const actions = [];
       if (!u.admin) {
-        actions.push(["Reset password", "", async () => {
+        actions.push(["Reset Password", "", async () => {
           const inv = await api("/api/admin/invites", { method: "POST", body: JSON.stringify({ email: u.email }) });
           deliverInvite(inv);
           openPeople();
@@ -1478,14 +1500,14 @@
           openPeople();
         }]);
       }
-      row(`${u.name}${u.admin ? " · admin" : ""}`, u.email, `${how} · ${u.tiles} ${u.tiles === 1 ? "tile" : "tiles"}`, actions, u.blocked ? ["Blocked", "expired"] : ["Joined", "joined"]);
+      row(`${u.name}${u.admin ? " · Admin" : ""}`, u.email, `${how} · ${u.tiles} ${u.tiles === 1 ? "Tile" : "Tiles"}`, actions, u.blocked ? ["Blocked", "expired"] : ["Joined", "joined"]);
     }
     for (const email of data.blocked) row(email, "", "Can't Join or Sign In", [["Unblock", "", () => setBlocked(email, false)]], ["Blocked", "expired"]);
     $("blockSection").hidden = !me.plex;
     for (const i of data.invites) {
-      const carries = i.tiles && i.tiles.length ? ` · with ${i.tiles.join(", ")}` : "";
+      const carries = i.tiles && i.tiles.length ? ` · With ${i.tiles.join(", ")}` : "";
       if (i.expired) {
-        row(i.email, "", `${i.existing ? "Password reset link" : "Invite"} expired ${fmtDate(i.expires)}${carries}`, [
+        row(i.email, "", `${i.existing ? "Password Reset Link" : "Invite"} Expired ${fmtDate(i.expires)}${carries}`, [
           ["Re-invite", "", async () => {
             try {
               deliverInvite(await api(`/api/admin/invites/${i.id}/renew`, { method: "POST", body: "{}" }));
@@ -1501,10 +1523,10 @@
         ], ["Expired", "expired"]);
         continue;
       }
-      row(i.email, "", `${i.existing ? "Password reset link · " : ""}Expires ${fmtDate(i.expires)}${carries}`, [
-        ...(data.email ? [["Resend email", "", async () => {
+      row(i.email, "", `${i.existing ? "Password Reset Link · " : ""}Expires ${fmtDate(i.expires)}${carries}`, [
+        ...(data.email ? [["Resend Email", "", async () => {
           await api(`/api/admin/invites/${i.id}/resend`, { method: "POST", body: "{}" });
-          toast(`Emailed ${i.email} again`);
+          toast(`Emailed ${i.email} Again`);
           return true;
         }, "Sent ✓"]] : []),
         ["Cancel", "danger", async () => {
@@ -1616,14 +1638,14 @@
     $("sendTitle").textContent = `Send ${site.name} to…`;
     const others = data.users.filter((u) => u.email !== me.user.email);
     $("sendHint").textContent = others.length
-      ? "It's added to the end of their page. They can move or remove it like any tile."
-      : "No one else has joined yet. Invite people from People in your account menu.";
+      ? "It's Added to the End of Their Page. They Can Move or Remove It Like Any Tile."
+      : "No One Else Has Joined Yet. Invite People From People in Your Account Menu.";
     const list = $("sendPeople");
     list.replaceChildren();
     for (const u of others) {
       // Someone who already has it: checked, and nothing to send.
       if (u.has) {
-        const had = personToggle({ name: [u.name || u.email], hint: `${u.email} · has it`, pressed: true, disabled: true, onClick: () => {} });
+        const had = personToggle({ name: [u.name || u.email], hint: `${u.email} · Has It`, pressed: true, disabled: true, onClick: () => {} });
         had.classList.add("has-it");
         list.append(had);
         continue;
@@ -1644,7 +1666,7 @@
   }
   function updateSendButton() {
     $("sendGo").disabled = !sendTo.size;
-    $("sendGo").textContent = sendTo.size > 1 ? `Send to ${sendTo.size} people` : "Send";
+    $("sendGo").textContent = sendTo.size > 1 ? `Send to ${sendTo.size} People` : "Send";
   }
   // "Ana", "Ana and Bo", "Ana, Bo and Cy"
   const nameList = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -1653,9 +1675,9 @@
     sendDialog.close();
     const parts = [];
     if (r.sent.length) parts.push(`Sent to ${nameList(r.sent)}`);
-    if (r.had.length) parts.push(`${nameList(r.had)} already ${r.had.length === 1 ? "has" : "have"} it`);
-    if (r.full.length) parts.push(`${nameList(r.full)} ${r.full.length === 1 ? "has" : "have"} a full page`);
-    toast(parts.join(" · ") || "Nothing was sent", 4000);
+    if (r.had.length) parts.push(`${nameList(r.had)} Already ${r.had.length === 1 ? "Has" : "Have"} It`);
+    if (r.full.length) parts.push(`${nameList(r.full)} ${r.full.length === 1 ? "Has" : "Have"} a Full Page`);
+    toast(parts.join(" · ") || "Nothing Was Sent", 4000);
   });
 
   // ---------- Add / edit dialog ----------
@@ -1694,7 +1716,7 @@
   function draftSite() {
     return {
       id: draftId,
-      name: nameInput.value.trim() || "New site",
+      name: nameInput.value.trim() || "New Site",
       url: normalizeUrl(urlInput.value) || "https://example.com",
       color: chosenColor || undefined,
       art: draftArt() || undefined,
@@ -1745,18 +1767,18 @@
       b.onclick = () => { onPick(); renderLogoOptions(); refreshDraft(); };
       logoBox.append(b);
     };
-    add("Automatic logo", !icon && !chosenLogo, () => { chosenLogo = null; iconInput.value = ""; },
+    add("Automatic Logo", !icon && !chosenLogo, () => { chosenLogo = null; iconInput.value = ""; },
       (b) => { b.classList.add("text"); b.textContent = "Auto"; });
     for (const opt of logoChoices) {
       if (opt.kind === "brand") {
-        add(`${opt.slug} logo`, !icon && chosenLogo === opt.slug, () => { chosenLogo = opt.slug; iconInput.value = ""; }, (b) => {
+        add(`${opt.slug} Logo`, !icon && chosenLogo === opt.slug, () => { chosenLogo = opt.slug; iconInput.value = ""; }, (b) => {
           const { bg, fg } = cardColors({ url: urlInput.value || "x", art: { type: "mark", ...opt } });
           b.style.background = bg;
           b.append(markEl(opt.slug, fg));
         });
       } else if (opt.kind === "dash") {
         const value = `di:${opt.name}`;
-        add(`${opt.name} logo`, !icon && chosenLogo === value, () => { chosenLogo = value; iconInput.value = ""; }, (b) => {
+        add(`${opt.name} Logo`, !icon && chosenLogo === value, () => { chosenLogo = value; iconInput.value = ""; }, (b) => {
           const img = new Image();
           img.alt = "";
           img.onload = () => (b.style.background = tintOf(img, opt.preview).bg);
@@ -1764,7 +1786,7 @@
           b.append(img);
         });
       } else {
-        add("Logo from site", icon === opt.src, () => { iconInput.value = opt.src; chosenLogo = null; }, (b) => {
+        add("Logo From Site", icon === opt.src, () => { iconInput.value = opt.src; chosenLogo = null; }, (b) => {
           const img = new Image();
           img.alt = "";
           img.src = opt.preview;
@@ -1773,12 +1795,12 @@
         });
       }
     }
-    add("Plain icon, no brand logo", !icon && chosenLogo === "none", () => { chosenLogo = "none"; iconInput.value = ""; },
+    add("Plain Icon, No Brand Logo", !icon && chosenLogo === "none", () => { chosenLogo = "none"; iconInput.value = ""; },
       (b) => { b.classList.add("text"); b.textContent = "Simple"; });
     if (logoBox.dataset.loading) {
       const spin = document.createElement("span");
       spin.className = "hint";
-      spin.textContent = "Finding logos…";
+      spin.textContent = "Finding Logos…";
       logoBox.append(spin);
     }
   }
@@ -1946,7 +1968,7 @@
   function openSiteDialog(id) {
     editingId = id;
     const site = sites.find((s) => s.id === id);
-    $("siteTitle").textContent = site ? "Edit site" : "Add site";
+    $("siteTitle").textContent = site ? "Edit Site" : "Add Site";
     $("deleteBtn").hidden = !site;
     nameInput.value = site ? site.name : "";
     urlInput.value = site ? site.url : "";
@@ -2001,7 +2023,7 @@
   siteForm.onsubmit = async (e) => {
     e.preventDefault();
     const url = normalizeUrl(urlInput.value);
-    if (!url) return toast("That address doesn't look right");
+    if (!url) return toast("That Address Doesn't Look Right");
     const name = nameInput.value.trim() || new URL(url).hostname;
     // Saved only when it differs from the address's default, so a tile keeps following it.
     const fullscreen = fsInput.checked === fullscreenByDefault(url) ? undefined : fsInput.checked;
@@ -2021,7 +2043,7 @@
   // tile sent while you're signed in shows up without signing in again.
   function showShared() {
     if (!shared.length || editing || !$("party").hidden || document.querySelector("dialog[open]")) return;
-    $("sharedTitle").textContent = `${nameList([...new Set(shared.map((s) => s.from))])} shared ${nameList(shared.map((s) => s.name))} with you`;
+    $("sharedTitle").textContent = `${nameList([...new Set(shared.map((s) => s.from))])} Shared ${nameList(shared.map((s) => s.name))} With You`;
     $("sharedTiles").replaceChildren(...shared.map((s) => sites.find((x) => x.id === s.tile)).filter(Boolean).map((site) => {
       const tile = document.createElement("div");
       tile.className = "tile";
@@ -2030,8 +2052,8 @@
       return tile;
     }));
     $("sharedHint").textContent = shared.length > 1
-      ? "They're at the end of your page. Move or remove them like any tile."
-      : "It's at the end of your page. Move or remove it like any tile.";
+      ? "They're at the End of Your Page. Move or Remove Them Like Any Tile."
+      : "It's at the End of Your Page. Move or Remove It Like Any Tile.";
     $("sharedDialog").showModal();
   }
   // Only Got it closes it (not Escape), so it's there next time otherwise.
@@ -2067,7 +2089,7 @@
 
   // ---------- Shared with party.js (Watch Party) ----------
   const frunk = (window.frunk = {
-    api, toast, pressed, paintAvatar, loadQr, copyText, launch, render, openSignIn, personToggle, checkShared,
+    api, toast, titleCase, pressed, paintAvatar, loadQr, copyText, launch, render, openSignIn, personToggle, checkShared,
     isTesla, inFullscreen, params, assetV: ASSET_V,
     party: null, // set by party.js
   });
@@ -2085,7 +2107,7 @@
       sites = await api("/api/sites");
       render();
     } catch {
-      toast("Couldn't load your sites");
+      toast("Couldn't Load Your Sites");
     }
     if (!busy) showShared();
     // Back from the fullscreen trip started by tapping a tile: open that tile.
@@ -2096,14 +2118,14 @@
     if (q.get("signin_error")) {
       history.replaceState(null, "", "/");
       const why = {
-        cancelled: "Google sign-in was cancelled.",
-        expired: "Google sign-in took too long, try again.",
-        not_invited: "That Google account hasn't been invited to Frunk.",
-        unverified: "Your Google email isn't verified.",
-        not_setup: "Google sign-in isn't set up.",
+        cancelled: "Google Sign-In Was Cancelled.",
+        expired: "Google Sign-In Took Too Long, Try Again.",
+        not_invited: "That Google Account Hasn't Been Invited to Frunk.",
+        unverified: "Your Google Email Isn't Verified.",
+        not_setup: "Google Sign-In Isn't Set Up.",
         ...PLEX_ERRORS,
-      }[q.get("signin_error")] || "Google sign-in failed, try again.";
-      openSignIn(why, store.sget("frunk-pair") ? "Sign in on this phone to approve your car." : "", /^plex_/.test(q.get("signin_error")) ? "plex" : "google");
+      }[q.get("signin_error")] || "Google Sign-In Failed, Try Again.";
+      openSignIn(why, store.sget("frunk-pair") ? "Sign In on This Phone to Approve Your Car." : "", /^plex_/.test(q.get("signin_error")) ? "plex" : "google");
     } else if (location.pathname === "/pair" || q.get("pair") || store.sget("frunk-pair")) {
       // "?" = no code yet: ask for it once signed in (typed-in fallback for no camera).
       const code = q.get("pair") || store.sget("frunk-pair") || "?";
@@ -2115,12 +2137,12 @@
       } else {
         // Remember the code through sign-in (password or the Google round trip).
         store.sset("frunk-pair", code);
-        openSignIn("", "Sign in on this phone to approve your car.");
+        openSignIn("", "Sign In on This Phone to Approve Your Car.");
       }
     } else if (q.get("invite")) {
       const token = q.get("invite");
       history.replaceState(null, "", "/");
-      if (me.user) toast("You're already signed in.");
+      if (me.user) toast("You're Already Signed In.");
       else openInvite(token);
     }
   })();

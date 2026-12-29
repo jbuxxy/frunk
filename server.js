@@ -582,7 +582,7 @@ async function emailInvite(invite, link, inviter) {
     ? "Use the button below to choose a new password for Frunk."
     : `${who} invited you to Frunk, a fullscreen launcher for your car's browser with big touch-friendly tiles.`;
   const extra = tiles.length ? `Your page will start with: ${tiles.join(", ")}.` : "";
-  const google = isReset ? "" : `You can also just tap “Continue with Google” on Frunk using ${invite.email}.`;
+  const google = isReset ? "" : `You can also just tap “Continue With Google” on Frunk using ${invite.email}.`;
   const text = [lead, "", `${isReset ? "Reset password" : "Join Frunk"}: ${link}`, "", extra, google,
     "", "This link works once and expires in 14 days."].join("\n");
   const button = isReset ? "Choose a new password" : "Join Frunk";

@@ -109,7 +109,7 @@ function createParties({ sourcesFor, browse, start, art, person, carFor = () => 
   }
 
   function snapshot(p, userId) {
-    const host = person(p.hostId) || { name: "The host", color: null };
+    const host = person(p.hostId) || { name: "The Host", color: null };
     return {
       code: p.code,
       host: { name: host.name, color: host.color, away: !hostHere(p) },

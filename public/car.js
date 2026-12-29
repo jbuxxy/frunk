@@ -21,7 +21,7 @@ window.frunkCar = (() => {
   function loadJsmpeg() {
     jsmpegReady ||= loadScript("/vendor/jsmpeg.min.js").then(() => loadScript("/h264.js")).catch(() => {
       jsmpegReady = null;
-      throw new Error("Couldn't load the car player. Try again.");
+      throw new Error("Couldn't Load the Car Player. Try Again.");
     });
     return jsmpegReady;
   }
@@ -74,7 +74,7 @@ window.frunkCar = (() => {
   // next quality down. Slow connection: sound running dry 3 times in 2 minutes (after a
   // stream's first minute); gone after 3 minutes without. Behind: gone after 2 minutes
   // keeping up. Closed: not again for this title.
-  const HINTS = { slow: "Slow connection", behind: "Struggling to keep up" };
+  const HINTS = { slow: "Slow Connection", behind: "Struggling to Keep Up" };
   let hintEl = null, hintWhy = null, hintClosed = false, gapTimes = [], gapsSeen = 0, behindAt = 0;
   function hint(why) {
     const to = (sharedQ || quality) > 480 ? 480 : (sharedQ || quality) > 360 ? 360 : 0;

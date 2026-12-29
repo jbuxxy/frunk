@@ -619,11 +619,11 @@ test("watch party from Plex: link with a code, browse folders, one shared transc
   const host = (await post(`/api/party/${code}/join`, member)).body;
   const guest = (await post(`/api/party/${code}/join`, admin)).body;
   const browse = async (query) => (await srv.request("GET", `/api/party/${code}/browse/${host.member}?${new URLSearchParams({ source: "plex", ...query })}`, { cookie: member })).body;
-  // Top level: Continue watching (wide cards), then the libraries.
+  // Top level: Continue Watching (wide cards), then the libraries.
   assert.deepEqual((await browse({})).map((i) => [i.id, i.title, i.subtitle, i.kind, i.shape, i.group]), [
-    ["202", "Bluey", "S1E1 · Magic Xylophone", "video", "wide", "Continue watching"],
+    ["202", "Bluey", "S1E1 · Magic Xylophone", "video", "wide", "Continue Watching"],
     ["s1", "Movies", "Movies", "folder", "library", "Libraries"],
-    ["s2", "TV Shows", "TV shows", "folder", "library", "Libraries"],
+    ["s2", "TV Shows", "TV Shows", "folder", "library", "Libraries"],
   ]);
   assert.equal((await browse({})).find((i) => i.id === "202").progress, 0.25);
   assert.deepEqual((await browse({ in: "s1" })).map((i) => [i.title, i.subtitle, i.shape, i.year]), [["Arrival", "2016", "poster", 2016]]);

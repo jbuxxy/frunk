@@ -95,7 +95,7 @@ function createAbs(baseUrl) {
     id: "abs",
     name: "Audiobookshelf",
     connect: "key",
-    help: "In Audiobookshelf, open Settings → API Keys, add a key, and paste it here.",
+    help: "In Audiobookshelf, Open Settings → API Keys, Add a Key, and Paste It Here.",
     hosts: [new URL(base).hostname],
     dash: "audiobookshelf", // its logo, for the picker's tab
     // { token, account } for a key that works; throws otherwise.
@@ -170,7 +170,7 @@ function createPlex(baseUrl, plexTv = "https://plex.tv") {
   // How the picker draws each: posters for movies, shows and seasons, a wide
   // still for episodes, square covers for music.
   const SHAPES = { movie: "poster", show: "poster", season: "poster", episode: "wide", artist: "square", album: "square", track: "square" };
-  // wide: as a Continue watching card (a movie's backdrop, an episode's still).
+  // wide: as a Continue Watching card (a movie's backdrop, an episode's still).
   // inShow: an episode listed in its season ("Episode 3 · 42 min").
   function toItem(m, { wide = false, inShow = false } = {}) {
     const item = baseItem(m);
@@ -249,7 +249,7 @@ function createPlex(baseUrl, plexTv = "https://plex.tv") {
         };
       },
     },
-    // Top level: what you were watching (group "Continue watching"), then each
+    // Top level: what you were watching (group "Continue Watching"), then each
     // movie, TV and music library (group "Libraries"). in: a folder to open
     // ("s<section>", or an item id). only: { video, sections } narrows the libraries
     // and search results to video, and to those library ids (FSP's view).
@@ -268,9 +268,9 @@ function createPlex(baseUrl, plexTv = "https://plex.tv") {
           library(token, `/library/onDeck?${new URLSearchParams({ "X-Plex-Container-Start": "0", "X-Plex-Container-Size": "16" })}`).catch(() => ({})),
         ]);
         return [
-          ...(deck.Metadata || []).map((m) => ({ ...toItem(m, { wide: true }), group: "Continue watching" })),
+          ...(deck.Metadata || []).map((m) => ({ ...toItem(m, { wide: true }), group: "Continue Watching" })),
           ...Directory.filter((d) => (only.video ? ["movie", "show"] : ["movie", "show", "artist"]).includes(d.type) && shown(d.key)).map((d) => ({
-            id: `s${d.key}`, title: d.title, subtitle: { movie: "Movies", show: "TV shows", artist: "Music" }[d.type],
+            id: `s${d.key}`, title: d.title, subtitle: { movie: "Movies", show: "TV Shows", artist: "Music" }[d.type],
             kind: "folder", art: false, shape: "library", library: d.type, group: "Libraries",
           })),
         ];

@@ -39,16 +39,16 @@
       <button class="icon-btn fs-btn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
       </button>
-      <button class="pill" id="signInBtn" hidden>Sign in</button>
+      <button class="pill" id="signInBtn" hidden>Sign In</button>
       <button class="icon-btn avatar" id="accountBtn" aria-label="Account" hidden></button>
-      <button class="icon-btn" id="editBtn" aria-label="Edit sites" hidden>
+      <button class="icon-btn" id="editBtn" aria-label="Edit Sites" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>
       </button>
     </div>
   </header>
 
   <div class="edit-banner" id="editBanner" hidden>
-    <span id="editBannerText">Tap a tile to edit · drag to reorder</span>
+    <span id="editBannerText">Tap a Tile to Edit · Drag to Reorder</span>
     <button class="pill accent" id="doneBtn">Done</button>
   </div>
 
@@ -67,14 +67,14 @@
     </div>
     <div class="party-empty" id="partyEmpty">
       <p id="partyEmptyText"></p>
-      <button class="pill accent" id="partyEmptyChoose">Choose what to play</button>
+      <button class="pill accent" id="partyEmptyChoose">Choose What to Play</button>
     </div>
-    <button class="pill accent party-tap" id="partyTapToPlay" hidden>Tap to start playback</button>
+    <button class="pill accent party-tap" id="partyTapToPlay" hidden>Tap to Start Playback</button>
     <div class="party-top">
       <div class="party-title" id="partyTitle"></div>
       <div class="party-people" id="partyPeople"></div>
-      <button class="pill party-code" id="partyInviteBtn" aria-label="Invite people">Code <b id="partyCode"></b></button>
-      <button class="icon-btn" id="partySettingsBtn" aria-label="Party settings">
+      <button class="pill party-code" id="partyInviteBtn" aria-label="Invite People">Code <b id="partyCode"></b></button>
+      <button class="icon-btn" id="partySettingsBtn" aria-label="Party Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
       </button>
       <button class="icon-btn party-chat-btn" id="partyChatBtn" aria-label="Chat">
@@ -84,7 +84,7 @@
       <button class="icon-btn party-fs" id="partyFullscreen" aria-label="Fullscreen" title="Fullscreen" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
       </button>
-      <button class="icon-btn" id="partyMinimize" aria-label="Home screen">
+      <button class="icon-btn" id="partyMinimize" aria-label="Home Screen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       <button class="pill danger" id="partyLeave">Leave</button>
@@ -95,19 +95,19 @@
     <p class="party-away" id="partyAway" hidden></p>
     <p class="party-talking" id="partyTalking" hidden></p>
     <div class="party-controls">
-      <button class="icon-btn" id="partyBack" aria-label="Back 10 seconds">
+      <button class="icon-btn" id="partyBack" aria-label="Back 10 Seconds">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
       </button>
       <button class="icon-btn party-play" id="partyPlay" aria-label="Play">
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
       </button>
-      <button class="icon-btn" id="partyFwd" aria-label="Forward 10 seconds">
+      <button class="icon-btn" id="partyFwd" aria-label="Forward 10 Seconds">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg>
       </button>
       <input type="range" class="party-seek" id="partySeek" min="0" max="1" step="any" value="0" aria-label="Position">
       <span class="party-time" id="partyTime"></span>
-      <button class="pill party-talk" id="partyTalk" aria-label="Hold to talk">
+      <button class="pill party-talk" id="partyTalk" aria-label="Hold to Talk">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         <span id="partyTalkText">Talk</span>
       </button>
@@ -118,11 +118,11 @@
     <aside class="party-chat" id="partyChat" hidden>
       <div class="party-chat-head">
         <h3>Chat</h3>
-        <button class="icon-btn party-mute" id="partyMute" aria-label="Turn chat sound off">
+        <button class="icon-btn party-mute" id="partyMute" aria-label="Turn Chat Sound Off">
           <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>
           <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l2 2H8M10 21h4M3 3l18 18"/></svg>
         </button>
-        <button class="icon-btn" id="partyChatClose" aria-label="Close chat">
+        <button class="icon-btn" id="partyChatClose" aria-label="Close Chat">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
@@ -134,7 +134,7 @@
       </form>
     </aside>
     <p class="party-who" id="partyWho"></p>
-    <button class="party-mini-bar" id="partyExpand" aria-label="Open the party">
+    <button class="party-mini-bar" id="partyExpand" aria-label="Open the Party">
       <span id="partyMiniTitle"></span>
       <span class="party-unread" id="partyMiniUnread" hidden></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
@@ -144,28 +144,28 @@
   <!-- Add / edit site -->
   <dialog class="sheet" id="siteDialog">
     <form method="dialog" id="siteForm">
-      <h2 id="siteTitle">Add site</h2>
+      <h2 id="siteTitle">Add Site</h2>
       <div class="preview-wrap"><div class="tile preview" id="tilePreview" aria-hidden="true"></div></div>
       <div id="quickPickBox">
         <div class="field-label">Popular</div>
         <div class="quick-wrap">
-          <button type="button" class="quick-nav prev" id="quickPrev" aria-label="Previous suggestions">
+          <button type="button" class="quick-nav prev" id="quickPrev" aria-label="Previous Suggestions">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           </button>
           <div class="quick-picks" id="quickPicks"></div>
-          <button type="button" class="quick-nav next" id="quickNext" aria-label="More suggestions">
+          <button type="button" class="quick-nav next" id="quickNext" aria-label="More Suggestions">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
       </div>
-      <label>Name<input name="name" autocomplete="off" placeholder="My site" maxlength="40"></label>
+      <label>Name<input name="name" autocomplete="off" placeholder="My Site" maxlength="40"></label>
       <label>Address<input name="url" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="example.com" required></label>
       <div class="field-label">Logo</div>
       <div class="logo-options" id="logoOptions"></div>
-      <div class="field-label">Card color</div>
+      <div class="field-label">Card Color</div>
       <div class="swatches" id="swatches"></div>
-      <label class="check-row"><input type="checkbox" id="siteFullscreen"><span>Ask to go fullscreen first<span class="check-hint">In the car, for video apps that play fullscreen.</span></span></label>
-      <label>Icon URL <span class="optional">(optional)</span><input name="icon" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="Found automatically"></label>
+      <label class="check-row"><input type="checkbox" id="siteFullscreen"><span>Ask to Go Fullscreen First<span class="check-hint">In the Car, for Video Apps That Play Fullscreen.</span></span></label>
+      <label>Icon URL <span class="optional">(Optional)</span><input name="icon" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="Found Automatically"></label>
       <div class="sheet-actions">
         <button type="button" class="pill danger" id="deleteBtn">Delete</button>
         <span class="spacer"></span>
@@ -180,12 +180,12 @@
     <form method="dialog">
       <button type="button" class="sheet-x" data-close aria-label="Close">&times;</button>
       <h2>Watch Plex in FSP?</h2>
-      <p class="hint">Plex's own site always opens fullscreen in the car (the car does that), and its player stops when the car is moving. FSP plays your Plex library in the normal browser, unless you go fullscreen, and keeps going while you drive.</p>
+      <p class="hint">Plex's Own Site Always Opens Fullscreen in the Car (the Car Does That), and Its Player Stops When the Car Is Moving. FSP Plays Your Plex Library in the Normal Browser, Unless You Go Fullscreen, and Keeps Going While You Drive.</p>
       <div class="menu">
         <button type="button" class="pill accent" id="plexPromptFsp">Open FSP</button>
-        <button type="button" class="pill" id="plexPromptPlex">Open Plex (fullscreen)</button>
+        <button type="button" class="pill" id="plexPromptPlex">Open Plex (Fullscreen)</button>
       </div>
-      <label class="check-row"><input type="checkbox" id="plexPromptRemember"><span>Remember my choice<span class="check-hint">On this car. To be asked again, hold the Plex tile.</span></span></label>
+      <label class="check-row"><input type="checkbox" id="plexPromptRemember"><span>Remember My Choice<span class="check-hint">On This Car. To Be Asked Again, Hold the Plex Tile.</span></span></label>
     </form>
   </dialog>
 
@@ -194,12 +194,12 @@
     <form method="dialog">
       <button type="button" class="sheet-x" id="fsPromptClose" data-close aria-label="Close">&times;</button>
       <div class="fs-prompt-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></div>
-      <h2>Go fullscreen?</h2>
-      <p class="hint">For the best experience while parked, use Frunk in fullscreen. You'll see a YouTube page &mdash; tap <b>Go to site</b> once and you're back.</p>
-      <p class="rear-tip"><b>Back seat screen?</b> Start something in fullscreen while parked, then tap <b>Join Front Display</b> (it shows a YouTube icon) on the rear screen. It keeps playing back there after you shift out of Park, and passengers can control it. In fullscreen the car's microphone is off, so Watch Party's Talk button won't work there; you'll still hear everyone.</p>
+      <h2>Go Fullscreen?</h2>
+      <p class="hint">For the Best Experience While Parked, Use Frunk in Fullscreen. You'll See a YouTube Page &mdash; Tap <b>Go to site</b> Once and You're Back.</p>
+      <p class="rear-tip"><b>Back Seat Screen?</b> Start Something in Fullscreen While Parked, Then Tap <b>Join Front Display</b> (It Shows a YouTube Icon) on the Rear Screen. It Keeps Playing Back There After You Shift Out of Park, and Passengers Can Control It. In Fullscreen the Car's Microphone Is Off, So Watch Party's Talk Button Won't Work There; You'll Still Hear Everyone.</p>
       <div class="menu">
-        <button type="button" class="pill accent" id="fsPromptGo">Go fullscreen</button>
-        <button type="button" class="pill" id="fsPromptJust">Just open</button>
+        <button type="button" class="pill accent" id="fsPromptGo">Go Fullscreen</button>
+        <button type="button" class="pill" id="fsPromptJust">Just Open</button>
       </div>
     </form>
   </dialog>
@@ -210,9 +210,9 @@
       <h2 id="tileMenuName"></h2>
       <div class="menu">
         <button type="button" class="pill" id="tileMenuEdit">Edit</button>
-        <button type="button" class="pill" id="tileMenuArrange">Rearrange tiles</button>
-        <button type="button" class="pill" id="tileMenuSend" hidden>Send to someone…</button>
-        <button type="button" class="pill" id="tileMenuPlexAsk" hidden>Ask about FSP again</button>
+        <button type="button" class="pill" id="tileMenuArrange">Rearrange Tiles</button>
+        <button type="button" class="pill" id="tileMenuSend" hidden>Send to Someone…</button>
+        <button type="button" class="pill" id="tileMenuPlexAsk" hidden>Ask About FSP Again</button>
         <button type="button" class="pill danger" id="tileMenuRemove">Remove</button>
         <button type="button" class="pill" id="tileMenuCancel" data-close>Cancel</button>
       </div>
@@ -239,7 +239,7 @@
       <div class="shared-tiles" id="sharedTiles"></div>
       <p class="hint" id="sharedHint"></p>
       <div class="menu">
-        <button type="button" class="pill accent" id="sharedOk">Got it</button>
+        <button type="button" class="pill accent" id="sharedOk">Got It</button>
       </div>
     </form>
   </dialog>
@@ -260,21 +260,21 @@
         <div class="signin-main">
           <a class="google-btn" id="googleBtn" href="/auth/google" hidden>
             <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
-            Continue with Google
+            Continue With Google
           </a>
           <div class="gsi-btn" id="gsiButton" hidden></div>
-          <div class="or" id="orDivider" hidden><span>or</span></div>
+          <div class="or" id="orDivider" hidden><span>Or</span></div>
           <label>Email<input name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
           <!-- Always here; after three wrong passwords it's the obvious next step. -->
-          <button type="button" class="pill forgot-link" id="forgotBtn">Forgot password?</button>
+          <button type="button" class="pill forgot-link" id="forgotBtn">Forgot Password?</button>
         </div>
-        <aside class="signin-pair" id="signInPair" hidden aria-label="Sign in with your phone">
-          <span class="eyebrow">No keyboard</span>
-          <h3>Sign in with your phone</h3>
+        <aside class="signin-pair" id="signInPair" hidden aria-label="Sign In With Your Phone">
+          <span class="eyebrow">No Keyboard</span>
+          <h3>Sign In With Your Phone</h3>
           <div class="qr" id="pairQr"></div>
           <div class="pair-code" id="pairCode"></div>
-          <p class="hint center">Scan with your phone's camera, sign in there, then tap Approve. Or go to <b id="pairHost"></b> and type the code.</p>
+          <p class="hint center">Scan With Your Phone's Camera, Sign In There, Then Tap Approve. Or Go to <b id="pairHost"></b> and Type the Code.</p>
           <div class="pair-left"><span class="pair-bar"><i id="pairBar"></i></span><span id="pairLeft"></span></div>
         </aside>
       </div>
@@ -282,7 +282,7 @@
         <div class="signin-main">
           <a class="google-btn plex-btn" href="/auth/plex">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h6.5L19 12l-6.5 10H6l6.5-10z"/></svg>
-            Continue with Plex
+            Continue With Plex
           </a>
           <p class="hint center">For Anyone This Plex Server Is Shared With. No Invite Needed.</p>
         </div>
@@ -306,14 +306,14 @@
   <!-- Forgot password: a link by email to choose a new one -->
   <dialog class="sheet narrow" id="forgotDialog">
     <form method="dialog" id="forgotForm">
-      <h2>Forgot your password?</h2>
-      <p class="hint">Enter your email and we'll send a link to choose a new one. (Signed in with Google before? Use Continue with Google instead.)</p>
+      <h2>Forgot Your Password?</h2>
+      <p class="hint">Enter Your Email and We'll Send a Link to Choose a New One. (Signed In With Google Before? Use Continue With Google Instead.)</p>
       <label>Email<input name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
       <p class="hint" id="forgotSaid" role="status"></p>
       <div class="sheet-actions">
         <span class="spacer"></span>
         <button type="button" class="pill" data-close>Back</button>
-        <button type="submit" class="pill accent">Send link</button>
+        <button type="submit" class="pill accent">Send Link</button>
       </div>
     </form>
   </dialog>
@@ -321,10 +321,10 @@
   <!-- Where you're signed in -->
   <dialog class="sheet narrow" id="devicesDialog">
     <form method="dialog">
-      <h2>Signed-in devices</h2>
+      <h2>Signed-In Devices</h2>
       <div class="people" id="devicesList"></div>
       <div class="share-actions" id="devicesOthers" hidden>
-        <button type="button" class="pill danger" id="devicesOthersBtn">Sign out everywhere else</button>
+        <button type="button" class="pill danger" id="devicesOthersBtn">Sign Out Everywhere Else</button>
       </div>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -336,12 +336,12 @@
   <!-- Your password: change it, or add one to a Google account -->
   <dialog class="sheet narrow" id="passwordDialog">
     <form method="dialog" id="passwordForm">
-      <h2>Change password</h2>
-      <p class="hint">Your other devices will be signed out.</p>
+      <h2>Change Password</h2>
+      <p class="hint">Your Other Devices Will Be Signed Out.</p>
       <input name="username" type="email" autocomplete="username" hidden readonly>
-      <label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
-      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
-      <label>New password again<input name="again" type="password" autocomplete="new-password" required></label>
+      <label>Current Password<input name="current" type="password" autocomplete="current-password" required></label>
+      <label>New Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>New Password Again<input name="again" type="password" autocomplete="new-password" required></label>
       <div class="hint error" id="passwordError"></div>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -355,9 +355,9 @@
   <!-- Phone: approve a car sign-in -->
   <dialog class="sheet narrow" id="approveDialog">
     <form method="dialog">
-      <h2>Sign in your car?</h2>
+      <h2>Sign In Your Car?</h2>
       <div class="pair-code" id="approveCode"></div>
-      <p class="hint">Only approve if this exact code is showing on your car's screen right now. Approving signs that screen in as <b id="approveWho"></b>.</p>
+      <p class="hint">Only Approve If This Exact Code Is Showing on Your Car's Screen Right Now. Approving Signs That Screen In as <b id="approveWho"></b>.</p>
       <div class="hint error" id="approveError"></div>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -370,7 +370,7 @@
   <!-- Phone: enter a car code manually -->
   <dialog class="sheet narrow" id="enterCodeDialog">
     <form method="dialog" id="enterCodeForm">
-      <h2>Code from your car</h2>
+      <h2>Code From Your Car</h2>
       <input name="code" class="code-input" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -385,13 +385,13 @@
     <form method="dialog" id="signupForm">
       <h2 id="signupTitle">Join Frunk</h2>
       <p class="hint" id="signupIntro"></p>
-      <a class="google-btn" id="signupGoogle" href="/auth/google" hidden>Continue with Google instead</a>
-      <label id="signupNameRow">Your name<input name="name" autocomplete="name" maxlength="60"></label>
+      <a class="google-btn" id="signupGoogle" href="/auth/google" hidden>Continue With Google Instead</a>
+      <label id="signupNameRow">Your Name<input name="name" autocomplete="name" maxlength="60"></label>
       <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
       <div class="color-row" id="signupColorRow">
         <div class="avatar-circle" id="signupAvatar" aria-hidden="true"></div>
         <div>
-          <div class="field-label">Your color</div>
+          <div class="field-label">Your Color</div>
           <div class="swatches" id="signupSwatches"></div>
         </div>
       </div>
@@ -399,7 +399,7 @@
       <div class="sheet-actions">
         <span class="spacer"></span>
         <button type="button" class="pill" id="signupCancel" data-close>Cancel</button>
-        <button type="submit" class="pill accent" id="signupSubmit">Create account</button>
+        <button type="submit" class="pill accent" id="signupSubmit">Create Account</button>
       </div>
     </form>
   </dialog>
@@ -408,21 +408,21 @@
   <dialog class="sheet narrow" id="accountDialog">
     <form method="dialog">
       <div class="account-head">
-        <button type="button" class="avatar-circle" id="accountAvatar" aria-label="Change your color"></button>
+        <button type="button" class="avatar-circle" id="accountAvatar" aria-label="Change Your Color"></button>
         <div class="account-who" tabindex="-1" autofocus>
           <h2 id="accountName"></h2>
           <p class="hint" id="accountEmail"></p>
         </div>
       </div>
       <div class="menu">
-        <button type="button" class="pill" id="renameBtn">Edit name</button>
-        <button type="button" class="pill" id="devicesBtn">Signed-in devices</button>
-        <button type="button" class="pill" id="passwordBtn" hidden>Change password</button>
-        <button type="button" class="pill" id="appsBtn" hidden>Connected apps</button>
-        <button type="button" class="pill" id="editDefaultBtn" hidden>Edit public page</button>
-        <button type="button" class="pill" id="peopleBtn" hidden>People &amp; invites</button>
-        <button type="button" class="pill" id="accessBtn" hidden>App access</button>
-        <button type="button" class="pill danger" id="signOutBtn">Sign out</button>
+        <button type="button" class="pill" id="renameBtn">Edit Name</button>
+        <button type="button" class="pill" id="devicesBtn">Signed-In Devices</button>
+        <button type="button" class="pill" id="passwordBtn" hidden>Change Password</button>
+        <button type="button" class="pill" id="appsBtn" hidden>Connected Apps</button>
+        <button type="button" class="pill" id="editDefaultBtn" hidden>Edit Public Page</button>
+        <button type="button" class="pill" id="peopleBtn" hidden>People &amp; Invites</button>
+        <button type="button" class="pill" id="accessBtn" hidden>App Access</button>
+        <button type="button" class="pill danger" id="signOutBtn">Sign Out</button>
       </div>
       <p class="hint center version" id="appVersion"></p>
       <div class="sheet-actions">
@@ -436,8 +436,8 @@
   <dialog class="sheet narrow" id="avatarDialog">
     <form method="dialog">
       <div class="avatar-circle big" id="avatarPreview" aria-hidden="true" tabindex="-1" autofocus></div>
-      <h2 id="avatarTitle">Your color</h2>
-      <p class="hint" id="avatarIntro" hidden>Pick a color for your profile circle. You can change it any time from your account menu.</p>
+      <h2 id="avatarTitle">Your Color</h2>
+      <p class="hint" id="avatarIntro" hidden>Pick a Color for Your Profile Circle. You Can Change It Any Time From Your Account Menu.</p>
       <div class="swatches" id="avatarSwatches"></div>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -454,16 +454,16 @@
       <div class="people" id="peopleList"></div>
       <!-- Inviting someone new: last, after who's here and what they can open. -->
       <div class="invite-section">
-        <div class="field-label">Invite someone</div>
+        <div class="field-label">Invite Someone</div>
         <div class="invite-row">
           <input name="email" type="email" placeholder="name@example.com" autocapitalize="off" spellcheck="false">
           <button type="submit" class="pill accent">Invite</button>
         </div>
-        <div class="field-label invite-tiles-label">Start them with these tiles <span class="optional">(added to the default page)</span></div>
+        <div class="field-label invite-tiles-label">Start Them With These Tiles <span class="optional">(Added to the Default Page)</span></div>
         <div class="invite-tiles" id="inviteTiles"></div>
-        <p class="hint" id="inviteHint">They can sign in with Google using that email, or open the invite link to set a password.</p>
+        <p class="hint" id="inviteHint">They Can Sign In With Google Using That Email, or Open the Invite Link to Set a Password.</p>
         <div class="share-site">
-          <p class="hint">Already invited? Send just Frunk's address:</p>
+          <p class="hint">Already Invited? Send Just Frunk's Address:</p>
           <div class="share-actions">
             <button type="button" class="pill" id="shareApp">Share Frunk</button>
             <button type="button" class="pill" id="copyApp">Copy Link</button>
@@ -489,16 +489,16 @@
   <!-- Admin: App access (Frunk Access): your other apps let people in when you've given them that app's tile -->
   <dialog class="sheet" id="accessDialog">
     <form method="dialog">
-      <h2 tabindex="-1" autofocus>App access</h2>
-      <p class="hint">An app here lets someone sign in with Google when you've given them its tile (on the default page, in their invite, or with Send). Each app is its own: a TV tile opens only TV.</p>
+      <h2 tabindex="-1" autofocus>App Access</h2>
+      <p class="hint">An App Here Lets Someone Sign In With Google When You've Given Them Its Tile (on the Default Page, in Their Invite, or With Send). Each App Is Its Own: A TV Tile Opens Only TV.</p>
       <div class="people" id="accessList"></div>
       <div class="invite-row access-row">
-        <input id="accessName" placeholder="Name, like BuxTV" maxlength="40" autocapitalize="words">
+        <input id="accessName" placeholder="Name, Like BuxTV" maxlength="40" autocapitalize="words">
         <input id="accessAddress" type="url" placeholder="https://tv.example.com" autocapitalize="off" spellcheck="false">
         <button type="button" class="pill accent" id="accessAdd">Connect</button>
       </div>
       <div class="access-key" id="accessKey" hidden>
-        <div class="hint">The app key for <b id="accessKeyFor"></b>. It's shown only now: put it in that app's settings (FRUNK_ACCESS_KEY).</div>
+        <div class="hint">The App Key for <b id="accessKeyFor"></b>. It's Shown Only Now: Put It in That App's Settings (FRUNK_ACCESS_KEY).</div>
         <div class="invite-row"><input id="accessKeyValue" readonly spellcheck="false"><button type="button" class="pill" id="accessKeyCopy">Copy</button></div>
       </div>
       <div class="sheet-actions">
@@ -511,14 +511,14 @@
   <!-- Watch Party: several running, pick one -->
   <dialog class="sheet narrow" id="partyListDialog">
     <form method="dialog">
-      <h2>Join a party</h2>
+      <h2>Join a Party</h2>
       <div class="menu" id="partyList"></div>
       <div class="sheet-actions"><span class="spacer"></span><button type="button" class="pill" data-close>Cancel</button></div>
     </form>
   </dialog>
 
   <!-- Watch Party: what to play -->
-  <dialog class="sheet party-pick" id="partyPicker" aria-label="Choose what to play">
+  <dialog class="sheet party-pick" id="partyPicker" aria-label="Choose What to Play">
     <form method="dialog" id="partyPickForm">
       <div class="pick-head">
         <div class="pick-tabs" id="partyTabs" role="tablist" aria-label="Apps"></div>
@@ -539,8 +539,8 @@
   <!-- Watch Party: your accounts on the apps it can play from -->
   <dialog class="sheet narrow" id="appsDialog">
     <form method="dialog">
-      <h2>Connected apps</h2>
-      <p class="hint">Connect your own account to host a Watch Party from it. Guests don't need one.</p>
+      <h2>Connected Apps</h2>
+      <p class="hint">Connect Your Own Account to Host a Watch Party From It. Guests Don't Need One.</p>
       <div class="apps-list" id="appsList"></div>
       <div class="sheet-actions"><span class="spacer"></span><button type="submit" class="pill">Done</button></div>
     </form>
@@ -551,7 +551,7 @@
     <form method="dialog">
       <h2 tabindex="-1" autofocus>Start a Watch Party</h2>
       <div id="partySetupChoices"></div>
-      <p class="hint">You can change these any time from the party's settings.</p>
+      <p class="hint">You Can Change These Any Time From the Party's Settings.</p>
       <div class="sheet-actions">
         <span class="spacer"></span>
         <button type="button" class="pill" data-close>Cancel</button>
@@ -565,9 +565,9 @@
     <form method="dialog">
       <div class="menu party-more-menu">
         <button type="button" class="pill" id="partyMoreInvite">Invite · Code <b id="partyMoreCode"></b></button>
-        <button type="button" class="pill" id="partyMoreSettings">Party settings</button>
+        <button type="button" class="pill" id="partyMoreSettings">Party Settings</button>
         <button type="button" class="pill" id="partyMoreFullscreen" hidden>Fullscreen</button>
-        <button type="button" class="pill" id="partyMoreMinimize">Back to my apps</button>
+        <button type="button" class="pill" id="partyMoreMinimize">Back to My Apps</button>
         <button type="button" class="pill danger" id="partyMoreLeave">Leave</button>
         <button type="button" class="pill" data-close>Cancel</button>
       </div>
@@ -577,7 +577,7 @@
   <!-- Watch Party: settings (host) -->
   <dialog class="sheet narrow" id="partySettings">
     <form method="dialog">
-      <h2 tabindex="-1" autofocus>Party settings</h2>
+      <h2 tabindex="-1" autofocus>Party Settings</h2>
       <div id="partySettingsChoices"></div>
       <div class="field-label">People</div>
       <div class="party-people-list" id="partyPeopleList"></div>
@@ -602,12 +602,12 @@
   <!-- Watch Party: waiting to be let in -->
   <dialog class="sheet narrow" id="partyWait">
     <form method="dialog">
-      <h2 id="partyWaitTitle">Asking to join…</h2>
+      <h2 id="partyWaitTitle">Asking to Join…</h2>
       <p class="hint" id="partyWaitText"></p>
       <div class="sheet-actions">
         <span class="spacer"></span>
         <button type="button" class="pill" data-close>Cancel</button>
-        <button type="button" class="pill accent" id="partyWaitAgain" hidden>Ask again</button>
+        <button type="button" class="pill accent" id="partyWaitAgain" hidden>Ask Again</button>
       </div>
     </form>
   </dialog>
@@ -617,9 +617,9 @@
     <form method="dialog" id="partyGuestForm">
       <h2 id="partyGuestTitle">Join the Watch Party</h2>
       <p class="hint" id="partyGuestNote"></p>
-      <label id="partyGuestName">Your name<input name="name" maxlength="30" autocomplete="given-name"></label>
+      <label id="partyGuestName">Your Name<input name="name" maxlength="30" autocomplete="given-name"></label>
       <div class="sheet-actions">
-        <button type="button" class="pill text-btn" id="partyGuestSignIn">Sign in instead</button>
+        <button type="button" class="pill text-btn" id="partyGuestSignIn">Sign In Instead</button>
         <span class="spacer"></span>
         <button type="button" class="pill" data-close>Cancel</button>
         <button type="submit" class="pill accent" id="partyGuestJoin">Join</button>
@@ -630,12 +630,12 @@
   <!-- Watch Party: invite -->
   <dialog class="sheet narrow" id="partyInvite">
     <form method="dialog">
-      <h2>Invite to the party</h2>
-      <p class="hint">Anyone signed in to Frunk sees a Join button. Or scan this, or go to <b id="partyInviteHost"></b> and type the code.</p>
+      <h2>Invite to the Party</h2>
+      <p class="hint">Anyone Signed In to Frunk Sees a Join Button. Or Scan This, or Go to <b id="partyInviteHost"></b> and Type the Code.</p>
       <div class="qr" id="partyInviteQr"></div>
       <div class="pair-code" id="partyInviteCode"></div>
       <div class="sheet-actions">
-        <button type="button" class="pill" id="partyShare">Share link</button>
+        <button type="button" class="pill" id="partyShare">Share Link</button>
         <span class="spacer"></span>
         <button type="submit" class="pill">Done</button>
       </div>
@@ -645,7 +645,7 @@
   <!-- Watch Party: join with a code (/join) -->
   <dialog class="sheet narrow" id="partyCodeDialog">
     <form method="dialog" id="partyCodeForm">
-      <h2>Party code</h2>
+      <h2>Party Code</h2>
       <input name="code" class="code-input" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <div class="sheet-actions">
         <span class="spacer"></span>
@@ -668,7 +668,7 @@
     </form>
   </dialog>
 
-  <button class="party-notice" id="partyNotice" hidden aria-label="Open the party chat"></button>
+  <button class="party-notice" id="partyNotice" hidden aria-label="Open the Party Chat"></button>
   <div class="toast" id="toast" popover="manual" role="status"></div>
 
   <script src="/app.js?v=__V__"></script>
