@@ -1084,7 +1084,13 @@
   // Where they're signed in: each browser, phone and car, what it is, how and when it
   // signed in, when it was last used and from what network. Sign one out, or all others.
   const HOW = { google: "With Google", plex: "With Plex", password: "With a Password", invite: "From an Invite Link", phone: "With a Phone" };
-  const KIND = { car: "🚗", phone: "📱", tablet: "📱", computer: "💻" };
+  // Line icons, drawn like the rest (24 x 24, stroked in style.css).
+  const KIND = {
+    car: '<path d="M5 11l1.6-4.4A2.4 2.4 0 0 1 8.9 5h6.2a2.4 2.4 0 0 1 2.3 1.6L19 11"/><path d="M3 17v-3.5A2.5 2.5 0 0 1 5.5 11h13a2.5 2.5 0 0 1 2.5 2.5V17z"/><path d="M5.5 17v2M18.5 17v2M6.8 14h.01M17.2 14h.01"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    tablet: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    computer: '<rect x="4" y="5" width="16" height="11" rx="1.8"/><path d="M2 19.5h20"/>',
+  };
   async function loadDevices() {
     const list = $("devicesList");
     const ago = (t) => {
@@ -1100,7 +1106,7 @@
         const d = s.device;
         const row = document.createElement("div");
         row.className = "person device-row" + (s.current ? " current" : "");
-        const icon = Object.assign(document.createElement("span"), { className: "device-icon", textContent: d ? KIND[d.kind] || "💻" : "💻" });
+        const icon = Object.assign(document.createElement("span"), { className: "device-icon", innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${(d && KIND[d.kind]) || KIND.computer}</svg>` });
         const text = document.createElement("div");
         text.className = "device-text";
         text.append(Object.assign(document.createElement("b"), { textContent: d ? titleCase(line(d.name, d.browser)) : "A Browser" }));
