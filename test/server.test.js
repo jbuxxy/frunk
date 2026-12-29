@@ -908,6 +908,29 @@ test("watch party push-to-talk: one talker, voice to everyone else, guests only 
   await Promise.all([hostEvents.close(), memberEvents.close(), guestEvents.close()]);
 });
 
+test("watch party: co-pilots can be picked just to talk, without controlling playback", async (t) => {
+  const { srv, admin, member } = await serverWithPeople();
+  t.after(() => srv.stop());
+  const post = (path, cookie, body = {}) => srv.request("POST", path, { cookie, body });
+  const { code } = (await post("/api/party", admin, { mode: "host", talk: "pilots" })).body;
+  const host = (await post(`/api/party/${code}/join`, admin)).body;
+  const mem = (await post(`/api/party/${code}/join`, member)).body;
+  const settings = (body) => post(`/api/party/${code}/settings`, admin, { member: host.member, ...body });
+  const you = async () => (await post(`/api/party/${code}/join`, member, { member: mem.member })).body.party.you;
+  const start = () => post(`/api/party/${code}/talk`, member, { member: mem.member, action: "start" });
+  assert.equal((await start()).status, 400, "not picked yet");
+  await settings({ copilots: [mem.member] });
+  assert.deepEqual(await you(), { host: false, guest: false, control: false, choose: false, talk: true });
+  assert.equal((await start()).status, 200);
+  await settings({ copilots: [] });
+  assert.equal((await you()).talk, false);
+  assert.equal((await start()).status, 400, "unpicked");
+  // A talk-only co-pilot can still keep the party going while the host is away.
+  await settings({ copilots: [mem.member] });
+  await post(`/api/party/${code}/leave`, admin, { member: host.member });
+  assert.equal((await you()).control, true);
+});
+
 test("sign in with Plex: off unless PLEX_SIGN_IN is set", async (t) => {
   const plex = await fakePlex();
   const srv = await startServer({ env: plex.env });

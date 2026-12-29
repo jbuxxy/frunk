@@ -21,7 +21,8 @@ const KNOCK_MS = 2 * 60_000; // an unanswered request to join lapses after this
 const ACCESS = { accounts: ["open", "ask"], guests: ["no", "ask", "open"] };
 const DEFAULT_ACCESS = { accounts: "open", guests: "ask" };
 const GUEST_NAME_MAX = 30;
-// Push-to-talk: who may hold the button. "pilots" is the host and co-pilots.
+// Push-to-talk: who may hold the button. "pilots" is the host and co-pilots,
+// whether or not co-pilots also control playback.
 const TALK = ["everyone", "accounts", "pilots", "nobody"];
 const DEFAULT_TALK = "accounts";
 const TALK_MAX_MS = 30_000; // one turn; the button has to be pressed again after
@@ -77,9 +78,9 @@ function createParties({ sourcesFor, browse, start, art, person, carFor = () => 
 
   const positionOf = (p, at = Date.now()) => (p.playing ? p.position + (at - p.at) / 1000 : p.position);
   const hostHere = (p) => [...p.members.values()].some((m) => m.userId === p.hostId);
-  const copilotHere = (p) => [...p.members.values()].some((m) => p.copilots.has(m.userId));
+  const copilotHere = (p) => p.mode === "copilots" && [...p.members.values()].some((m) => p.copilots.has(m.userId));
 
-  // Play/pause/seek. While the host is away and no co-pilot is here, anyone may,
+  // Play/pause/seek. While the host is away and no co-pilot who may is here, anyone may,
   // so the party isn't stuck.
   function canControl(p, userId) {
     if (userId === p.hostId || p.mode === "everyone") return true;
@@ -91,7 +92,7 @@ function createParties({ sourcesFor, browse, start, art, person, carFor = () => 
   // Push-to-talk. Everyone always hears; this is who may speak.
   function canTalk(p, userId) {
     if (p.talk === "nobody") return false;
-    if (p.talk === "pilots") return canChoose(p, userId);
+    if (p.talk === "pilots") return userId === p.hostId || (p.copilots.has(userId) && !isGuest(userId));
     if (p.talk === "accounts") return !isGuest(userId);
     return true;
   }

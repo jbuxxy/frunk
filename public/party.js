@@ -127,13 +127,19 @@
   // The same choices make up the setup sheet (before hosting) and the party's
   // settings (sliders icon). values: { accounts, guests, mode }.
   // Guests: people without a Frunk account. Co-pilots: people the host picks
-  // who can also play, pause, skip and choose what plays.
+  // who can also play, pause, skip and choose what plays, and/or talk.
   const CHOICES = [
-    { key: "accounts", label: "Frunk accounts", options: [["open", "Join"], ["ask", "Ask me"]] },
-    { key: "guests", label: "Guests", options: [["no", "Blocked"], ["ask", "Ask me"], ["open", "Join"]] },
-    { key: "mode", label: "Controls playback", options: [["host", "Me"], ["everyone", "Everyone"], ["copilots", "Co-pilots"]] },
-    { key: "talk", label: "Can talk", options: [["everyone", "Everyone"], ["accounts", "Accounts"], ["pilots", "Me & co-pilots"], ["nobody", "Nobody"]] },
+    { key: "accounts", label: "Frunk Accounts", options: [["open", "Join"], ["ask", "Ask Me"]] },
+    { key: "guests", label: "Guests", options: [["no", "Blocked"], ["ask", "Ask Me"], ["open", "Join"]] },
+    { key: "mode", label: "Controls Playback", options: [["host", "Me"], ["everyone", "Everyone"], ["copilots", "Co-Pilots"]] },
+    { key: "talk", label: "Can Talk", options: [["everyone", "Everyone"], ["accounts", "Accounts"], ["pilots", "Me & Co-Pilots"], ["nobody", "Nobody"]] },
   ];
+  const usesCopilots = (v) => v.mode === "copilots" || v.talk === "pilots";
+  // Something about co-pilots, shown once: under the first choice that uses them.
+  const copilotNote = (v, make) => ({
+    mode: () => (v.mode === "copilots" ? [make()] : []),
+    talk: () => (v.mode !== "copilots" && v.talk === "pilots" ? [make()] : []),
+  });
   const DEFAULT_CHOICES = { accounts: "open", guests: "ask", mode: "host", talk: "accounts" };
   // after: { key: () => elements } shown right under that choice's row.
   function renderChoices(box, values, onPick, after = {}) {
@@ -166,9 +172,7 @@
     const paint = () => renderChoices($("partySetupChoices"), values, (key, value) => {
       values = { ...values, [key]: value };
       paint();
-    }, {
-      mode: () => (values.mode === "copilots" ? [hintEl("Pick them in Party settings once they've joined. Co-pilots need a Frunk account.")] : []),
-    });
+    }, copilotNote(values, () => hintEl("Pick co-pilots in Party Settings once they've joined. They need a Frunk account.")));
     paint();
     $("partySetupStart").onclick = () => f.pressed($("partySetupStart"), async () => {
       store.lset("frunk-party-choices", values);
@@ -445,7 +449,7 @@
     $("partyCode").textContent = party.code;
     $("partyPeople").replaceChildren(...party.people.map((p) => {
       const el = dot(p);
-      el.title = p.name + (p.host ? " (host)" : p.copilot ? " (co-pilot)" : "");
+      el.title = p.name + (p.host ? " (host)" : p.copilot && usesCopilots(party) ? " (Co-Pilot)" : "");
       el.classList.toggle("host", p.host);
       return el;
     }));
@@ -1364,13 +1368,11 @@
   };
 
   // ---------- Party settings (host) ----------
-  // Who can join and control; with Co-pilots, the people to pick right under it.
+  // Who can join and control; where co-pilots are used, the people to pick right under it.
   // Then the people here, to remove.
   function renderSettings() {
     renderChoices($("partySettingsChoices"), { ...party.access, mode: party.mode, talk: party.talk }, (key, value) =>
-      saveSettings(key === "mode" || key === "talk" ? { [key]: value } : { access: { [key]: value } }), {
-      mode: () => (party.mode === "copilots" ? [copilotPicker()] : []),
-    });
+      saveSettings(key === "mode" || key === "talk" ? { [key]: value } : { access: { [key]: value } }), copilotNote(party, copilotPicker));
     const others = party.people.filter((p) => !p.host);
     $("partyPeopleList").replaceChildren(...(others.length ? others.map((p) => {
       const row = document.createElement("div");
@@ -1379,7 +1381,7 @@
       name.className = "party-person-name";
       name.append(dot(p), p.name);
       if (p.guest) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "guest" }));
-      else if (party.mode === "copilots" && p.copilot) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "co-pilot" }));
+      else if (usesCopilots(party) && p.copilot) name.append(Object.assign(document.createElement("span"), { className: "party-tag", textContent: "Co-Pilot" }));
       row.append(name);
       const out = document.createElement("button");
       out.type = "button";
